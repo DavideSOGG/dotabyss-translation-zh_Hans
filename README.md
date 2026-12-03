@@ -70,7 +70,7 @@ tools/
 
 ```bash
 # 改完 novels/ 或 ui_texts/ 等文本后
-python tools/build_m_from_static.py . zh_Hans   # 仅当改了 static/ 时需要
+python tools/build_static_from_m.py . zh_Hans    # 改了 m_<表>/ 后需要（m_* 是权威，static 由它派生）
 python tools/build_manifest.py --root .
 python tools/build_manifest.py --root . --verify
 

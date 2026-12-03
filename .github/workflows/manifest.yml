@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
 
       - name: Derive static bundle from m_* tables
-        run: python tools/build_m_from_static.py . zh_Hans
+        run: python tools/build_static_from_m.py . zh_Hans
 
       - name: Rebuild manifest and novel bundles
         run: python tools/build_manifest.py --root .
