@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Sync this repo from the upstream translation repos.
+
+Only additions are applied by default: an existing key in this repo always
+wins, so local corrections are never clobbered. Use --overwrite to take the
+upstream text when both sides have the same key.
+
+After syncing, regenerate the generated files and publish:
+
+    python tools/build_static_from_m.py . zh_Hans
+    python tools/build_manifest.py --root .
+    git add -A && git commit -m "sync: upstream" && git push
+
+Usage:
+    python tools/sync_upstream.py                # apply additions
+    python tools/sync_upstream.py --dry-run      # report only
+    python tools/sync_upstream.py --overwrite    # upstream wins on conflicts
+    python tools/sync_upstream.py --only Blackchocola --no-tables
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+LANG = "zh_Hans"
+UA = {"User-Agent": "abyss-sync/1.0"}
+
+SOURCES = [
+    {
+        "name": "b294",
+        "base": "https://raw.githubusercontent.com/b2941582329-lab/dotabyss-translation/refs/heads/main/translations",
+        "novels": True,
+        "sections": ["ui_texts", "names"],
+        "tables": False,
+    },
+    {
+        "name": "Blackchocola",
+        "base": "https://raw.githubusercontent.com/Blackchocola/dotabyss-translation-zh_Hans/refs/heads/main/translations",
+        "novels": True,
+        "sections": ["names", "titles", "descriptions", "ability_descriptions"],
+        "tables": True,
+    },
+]
+
+
+def fetch(url: str, timeout: int = 60) -> bytes | None:
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+        except Exception:  # noqa: BLE001
+            pass
+    return None
+
+
+def get_json(url: str):
+    data = fetch(url)
+    if data is None:
+        return None
+    try:
+        return json.loads(data.decode("utf-8-sig"))
+    except json.JSONDecodeError:
+        return None
+
+
+def load_local(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def dump(path: Path, obj) -> bool:
+    payload = (
+        json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+    ).encode("utf-8")
+    if path.is_file() and path.read_bytes() == payload:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(payload)
+    return True
+
+
+def merge_dict(local: dict, remote: dict, overwrite: bool) -> tuple[dict, int, int]:
+    """Union of both sides; local wins unless overwrite."""
+    merged = dict(local)
+    added = updated = 0
+    for key, value in remote.items():
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if key not in merged:
+            merged[key] = value
+            added += 1
+        elif overwrite and merged[key] != value:
+            merged[key] = value
+            updated += 1
+    return merged, added, updated
+
+
+STATE_FILE = ".sync-state.json"
+
+
+def load_state(root: Path) -> dict:
+    f = root / STATE_FILE
+    if not f.is_file():
+        return {}
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def save_state(root: Path, state: dict) -> None:
+    (root / STATE_FILE).write_bytes(
+        json.dumps(state, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8")
+    )
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", type=Path, default=Path("."), help="repo root (contains translations/)")
+    ap.add_argument("--dry-run", action="store_true", help="report changes without writing")
+    ap.add_argument("--overwrite", action="store_true", help="upstream text wins on conflicting keys")
+    ap.add_argument("--only", default=None, help="sync only the named source")
+    ap.add_argument("--no-tables", action="store_true", help="skip m_* masterdata tables")
+    args = ap.parse_args()
+
+    trans = args.root.resolve() / "translations"
+    if not trans.is_dir():
+        raise SystemExit(f"translations/ not found under {args.root.resolve()}")
+
+    local_manifest = get_json(str(trans / "manifest" / f"{LANG}.json")) or {}
+    local_novels = local_manifest.get("novels") or {}
+    local_story_ids = {p.parent.name for p in trans.glob(f"novels/*/{LANG}.json")}
+    state = load_state(args.root.resolve())
+
+    grand_added = grand_updated = 0
+    changed_files: list[str] = []
+
+    for src in SOURCES:
+        if args.only and src["name"] != args.only:
+            continue
+        base = src["base"].rstrip("/")
+        print(f"[{src['name']}]")
+        remote_manifest = get_json(f"{base}/manifest/{LANG}.json") or {}
+
+        # ---- novels: fetch only stories that are new or changed upstream -----
+        if src["novels"]:
+            remote_novels = remote_manifest.get("novels") or {}
+            seen = (state.get(src["name"]) or {}).get("novels") or {}
+            # On the first run there is no baseline: only fill in what is missing,
+            # then record the upstream hashes for later diffing.
+            first_run = not seen
+            todo = [
+                sid for sid, digest in remote_novels.items()
+                if sid not in local_story_ids or (not first_run and seen.get(sid) != digest)
+            ]
+            new_ids = [sid for sid in todo if sid not in local_story_ids]
+            story_add = story_upd = story_lines = 0
+            for sid in todo:
+                remote = get_json(f"{base}/novels/{sid}/{LANG}.json")
+                if not isinstance(remote, dict):
+                    continue
+                path = trans / "novels" / sid / f"{LANG}.json"
+                local = load_local(path)
+                merged, added, updated = merge_dict(local, remote, args.overwrite)
+                story_add += added
+                story_upd += updated
+                if not args.dry_run and merged != local:
+                    dump(path, merged)
+                    changed_files.append(f"novels/{sid}")
+                story_lines += added + updated
+            grand_added += story_add
+            grand_updated += story_upd
+            print(f"  novels: 上游 {len(remote_novels)} 话，新增 {len(new_ids)} 话，"
+                  f"更新 {len(todo) - len(new_ids)} 话，新增译文 {story_add} 条"
+                  + (f" / 覆盖 {story_upd} 条" if story_upd else ""))
+
+        # ---- flat sections ---------------------------------------------------
+        for section in src["sections"]:
+            remote = get_json(f"{base}/{section}/{LANG}.json")
+            if not isinstance(remote, dict):
+                print(f"  {section}: 上游没有或读取失败，跳过")
+                continue
+            path = trans / section / f"{LANG}.json"
+            local = load_local(path)
+            merged, added, updated = merge_dict(local, remote, args.overwrite)
+            grand_added += added
+            grand_updated += updated
+            print(f"  {section}: +{added} 条" + (f"，覆盖 {updated} 条" if updated else ""))
+            if not args.dry_run and merged != local:
+                dump(path, merged)
+                changed_files.append(section)
+
+        # ---- m_* masterdata tables ------------------------------------------
+        if src["tables"] and not args.no_tables:
+            tables = sorted(d.name for d in trans.glob("m_*") if d.is_dir())
+            remote_tables = [k for k in remote_manifest if k.startswith("m_")]
+            todo_tables = remote_tables or tables
+            t_add = t_files = 0
+            for table in todo_tables:
+                remote = get_json(f"{base}/{table}/{LANG}.json")
+                if not isinstance(remote, dict):
+                    continue
+                path = trans / table / f"{LANG}.json"
+                local = load_local(path)
+                merged, added, updated = merge_dict(local, remote, args.overwrite)
+                t_add += added
+                if not args.dry_run and merged != local:
+                    dump(path, merged)
+                    t_files += 1
+                    changed_files.append(table)
+            grand_added += t_add
+            print(f"  m_* 表: 检查 {len(todo_tables)} 张，新增 {t_add} 条"
+                  + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
+
+        # remember what upstream looked like, so the next run only fetches diffs
+        state[src["name"]] = {"novels": remote_manifest.get("novels") or {}}
+
+    if not args.dry_run:
+        save_state(args.root.resolve(), state)
+
+    print(f"\n汇总: 新增 {grand_added} 条，覆盖 {grand_updated} 条"
+          + ("（dry-run，未写入任何文件）" if args.dry_run else f"，改动 {len(changed_files)} 个文件"))
+    if not args.dry_run:
+        print("\n下一步:")
+        print("  python tools/build_static_from_m.py . zh_Hans")
+        print("  python tools/build_manifest.py --root .")
+        print("  git add -A && git commit -m 'sync: upstream' && git push")
+
+
+if __name__ == "__main__":
+    main()

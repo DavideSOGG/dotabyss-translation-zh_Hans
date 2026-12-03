@@ -90,7 +90,48 @@ python tools/build_manifest.py --root . --check
 
 ---
 
-## 5. 来源与致谢
+## 5. 同步上游更新
+
+内容来自上游仓库，上游更新后按下面任一方式同步即可，**不需要手工合 JSON**。
+
+### 自动（推荐）
+
+`.github/workflows/sync.yml` 每周一 03:00 UTC 自动跑一次：拉取上游 → 只补新增 → 重算
+`static` / `manifest` / 分包 → 有变化才提交。也可以在仓库 **Actions → sync-upstream → Run workflow**
+手动触发。变更是普通提交，随时可 `git revert`。
+
+### 手动
+
+```bash
+python tools/sync_upstream.py            # 只补新增，本地已有译文不覆盖
+python tools/sync_upstream.py --dry-run  # 只看会改什么
+python tools/sync_upstream.py --overwrite  # 上游优先（慎用，会覆盖本地修正）
+python tools/build_static_from_m.py . zh_Hans
+python tools/build_manifest.py --root .
+git add -A && git commit -m "sync: upstream" && git push
+```
+
+`tools/sync_upstream.py` 的规则：
+
+- **只增不覆盖**：本仓库已有的 key 永远优先，本地手改不会被冲掉；
+- 剧情按上游 manifest 的逐话哈希对比，只下载新增/变更的话（`.sync-state.json` 记录上次同步点，
+  所以日常同步只拉增量，不会每次重下 1,480 话）；
+- `m_*` 逐表同样按 key 合并；`static` 由 `m_*` 派生，不要手改；
+- 合并完必须重算 manifest，否则哈希与文件对不上（`--verify` 会报 `problems`）。
+
+### 发布后玩家侧要做什么
+
+**重启游戏即可，不需要清缓存。** 原因是插件每次启动都会：
+
+1. 重新 GET `manifest/zh_Hans.json`（`names` / `ui_texts` 因缓存哈希口径差异本来就会重下）；
+2. `AbyssStaticFix` 每次启动重新下载 `static/zh_Hans.json`；
+3. `AbyssNovelBundle` 用 manifest 里的 MD5 校验本地分包，不一致就重下（jsDelivr 有缓存时，
+   校验不过会自动回退 raw，所以不会卡在旧版本）。
+
+只有当**换了 CDN 地址**或目录结构大改时，才需要手动删一次
+`BepInEx/plugins/AbyssMod/cache/translations`。
+
+## 6. 来源与致谢
 
 译文合并自以下社区项目，仅供个人游戏本地化使用：
 
