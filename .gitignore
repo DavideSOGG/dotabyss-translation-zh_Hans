@@ -1,0 +1,6 @@
+# 本机缓存/临时文件
+*.bak
+*.tmp
+*.pending.json
+.DS_Store
+Thumbs.db

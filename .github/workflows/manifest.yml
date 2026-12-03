@@ -1,0 +1,46 @@
+name: rebuild-manifest
+
+# 文本改动后自动重算清单、剧情分包与 static 整包，并提交。
+# m_<表>/ 是 MasterData 的权威来源，static/ 由它派生。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "translations/**"
+      - "tools/**"
+      - ".github/workflows/manifest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Derive static bundle from m_* tables
+        run: python tools/build_m_from_static.py . zh_Hans
+
+      - name: Rebuild manifest and novel bundles
+        run: python tools/build_manifest.py --root .
+
+      - name: Verify every hash
+        run: python tools/build_manifest.py --root . --verify
+
+      - name: Commit generated files if changed
+        run: |
+          git add translations/manifest/zh_Hans.json translations/static translations/novels_evs_all translations/novels_hmn_all translations/novels_hmr_all translations/novels_mas_all translations/novels_men_all
+          if git diff --cached --quiet; then
+            echo "manifest already up to date"
+            exit 0
+          fi
+          git config user.name "abyss-manifest-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(manifest): regenerate hashes, bundles and static"
+          git push
