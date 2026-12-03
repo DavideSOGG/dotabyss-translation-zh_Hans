@@ -159,16 +159,21 @@ def main() -> None:
             seen = (state.get(src["name"]) or {}).get("novels") or {}
             # On the first run there is no baseline: only fill in what is missing,
             # then record the upstream hashes for later diffing.
+            missing = set((state.get(src["name"]) or {}).get("missing") or [])
             first_run = not seen
             todo = [
                 sid for sid, digest in remote_novels.items()
                 if sid not in local_story_ids or (not first_run and seen.get(sid) != digest)
             ]
+            todo = [sid for sid in todo if sid not in missing]
             new_ids = [sid for sid in todo if sid not in local_story_ids]
             story_add = story_upd = story_lines = 0
             for sid in todo:
                 remote = get_json(f"{base}/novels/{sid}/{LANG}.json")
-                if not isinstance(remote, dict):
+                if not isinstance(remote, dict) or not remote:
+                    # listed upstream but missing or empty; remember it so every run
+                    # does not report it again as "new"
+                    missing.add(sid)
                     continue
                 path = trans / "novels" / sid / f"{LANG}.json"
                 local = load_local(path)
@@ -224,7 +229,10 @@ def main() -> None:
                   + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
 
         # remember what upstream looked like, so the next run only fetches diffs
-        state[src["name"]] = {"novels": remote_manifest.get("novels") or {}}
+        state[src["name"]] = {
+            "novels": remote_manifest.get("novels") or {},
+            "missing": sorted(missing),
+        }
 
     if not args.dry_run:
         save_state(args.root.resolve(), state)
@@ -240,3 +248,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
