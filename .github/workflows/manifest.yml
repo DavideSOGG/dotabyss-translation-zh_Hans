@@ -30,6 +30,9 @@ jobs:
       - name: Short label width guard
         run: python tools/ui_fit.py --root . --check
 
+      - name: Pinned wording guard
+        run: python tools/fix_vocab.py --root . --check
+
       - name: Derive static bundle from m_* tables
         run: python tools/build_static_from_m.py . zh_Hans
 

@@ -131,7 +131,10 @@ git add -A && git commit -m "sync: upstream" && git push
 - 合并完必须重算 manifest，否则哈希与文件对不上（`--verify` 会报 `problems`）；
 - 导入后跑一次 `tools/fix_vocab.py`，把上游带进来的繁体字（`阿德爾海德`、`砲塔`、`標題`）
   和港台用词（`透过`、`机率`、`登入`）收敛成大陆写法；`m_ng_words` 跳过（它的"译文"
-  就是日文关键词本身）。
+  就是日文关键词本身，`static` 里的同一张表也跳过）；
+- 同一个脚本还用 `KEY_OVERRIDES` 钉住几个 key 的用词：有个上游把 `絆` 译成「好感度」，
+  仓库其余 45 条都是「羁绊」，这 11 条以表为准。用 key 而不是词表，是因为正文里的
+  「好感」是另一个词。`python tools/fix_vocab.py --root . --check` 供 CI 校验。
 
 当前的三个上游：`b294`（剧情/UI 主体）、`Blackchocola`（人名与 MasterData）、
 `ztztfdsf`（Android 版整合 mod，MasterData 覆盖最全）。`ztztfdsf` 的基础译文是繁体中文

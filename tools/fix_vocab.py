@@ -67,6 +67,26 @@ WORDS: dict[str, str] = {
     "登入": "登录",   # 登入
 }
 
+# Per-key wording, for one upstream that renders 絆 as 「好感度」 while the rest
+# of the repo says 「羁绊」 (45 entries against that one). Keyed, not word-mapped
+# on purpose: 好感 also shows up in story text where it is the right word.
+KEY_OVERRIDES: dict[str, dict[str, str]] = {
+    "ui_texts": {
+        "絆": "羁绊",
+        "絆Lv": "羁绊Lv",
+        "絆Lv: {0}": "羁绊Lv: {0}",
+        "絆Lv{0}": "羁绊Lv{0}",
+        "絆Pt": "羁绊pt",
+        "絆pt": "羁绊pt",
+        "+絆pt{0}": "+羁绊pt{0}",
+        "所持絆pt": "持有羁绊pt",
+        "消費絆pt": "消耗羁绊pt",
+        "絆pt増加": "羁绊pt增加",
+        "絆ボーナス": "羁绊加成",
+        "絆強化": "羁绊强化",
+    },
+}
+
 TABLE = str.maketrans(CHAR_MAP)
 
 SKIP_DIRS = {"manifest", "m_ng_words", "novels_evs_all", "novels_hmn_all",
@@ -99,7 +119,11 @@ def fix_flat(obj: dict, ccounts: dict[str, int], wcounts: dict[str, int]) -> boo
 
 def fix_static(obj: dict, ccounts: dict[str, int], wcounts: dict[str, int]) -> bool:
     changed = False
-    for fields in obj.values():
+    for table, fields in obj.items():
+        # Same exception as the m_ng_words/ directory: its "translations" are
+        # the Japanese keywords themselves, and the rebuild would undo us anyway.
+        if table in SKIP_DIRS:
+            continue
         if not isinstance(fields, dict):
             continue
         for sub in fields.values():
@@ -121,14 +145,37 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--lang", default="zh_Hans")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--check", action="store_true",
+                    help="only verify KEY_OVERRIDES, exit 1 on drift")
     args = ap.parse_args()
 
     trans = args.root.resolve() / "translations"
     if not trans.is_dir():
         raise SystemExit(f"translations/ not found under {args.root.resolve()}")
 
+    if args.check:
+        bad = []
+        for section, table in KEY_OVERRIDES.items():
+            path = trans / section / f"{args.lang}.json"
+            try:
+                obj = json.loads(path.read_bytes().decode("utf-8-sig"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            for key, want in table.items():
+                if key in obj and obj[key] != want:
+                    bad.append(f"{section}: {key!r} -> {obj[key]!r}（应为 {want!r}）")
+        if bad:
+            print(f"逐 key 用词被改动 {len(bad)} 条：")
+            for line in bad:
+                print("  " + line)
+            print("运行 python tools/fix_vocab.py --root . 修复。")
+            return 1
+        print("逐 key 用词：通过")
+        return 0
+
     ccounts: dict[str, int] = {c: 0 for c in CHAR_MAP}
     wcounts: dict[str, int] = {w: 0 for w in WORDS}
+    ovcounts: dict[str, int] = {k: 0 for t in KEY_OVERRIDES.values() for k in t}
     files_changed = 0
     per_dir: dict[str, int] = {}
 
@@ -142,12 +189,18 @@ def main() -> None:
             continue
         if not isinstance(obj, dict):
             continue
-        before = sum(ccounts.values()) + sum(wcounts.values())
+        before = sum(ccounts.values()) + sum(wcounts.values()) + sum(ovcounts.values())
         if rel.parts[0] == "static":
             changed = fix_static(obj, ccounts, wcounts)
         else:
             changed = fix_flat(obj, ccounts, wcounts)
-        delta = sum(ccounts.values()) + sum(wcounts.values()) - before
+        for key, want in KEY_OVERRIDES.get(rel.parts[0], {}).items():
+            if isinstance(obj.get(key), str) and obj[key] != want:
+                obj[key] = want
+                ovcounts[key] += 1
+                changed = True
+        delta = (sum(ccounts.values()) + sum(wcounts.values()) + sum(ovcounts.values())
+                 - before)
         if delta:
             per_dir[rel.parts[0]] = per_dir.get(rel.parts[0], 0) + delta
         if changed:
@@ -157,7 +210,8 @@ def main() -> None:
 
     chars_hit = sum(ccounts.values())
     words_hit = sum(wcounts.values())
-    total = chars_hit + words_hit
+    ov_hit = sum(ovcounts.values())
+    total = chars_hit + words_hit + ov_hit
     print(f"替换 {total} 处" + ("（dry-run，未写入）" if args.dry_run else "")
           + (f"，改动 {files_changed} 个文件" if not args.dry_run else ""))
     if chars_hit:
@@ -171,13 +225,20 @@ def main() -> None:
         for word, n in wcounts.items():
             if n:
                 print(f"   {word} -> {WORDS[word]}: {n} 处")
+    if ov_hit:
+        want = {k: v for t in KEY_OVERRIDES.values() for k, v in t.items()}
+        print(f"  逐 key 用词: {ov_hit} 处")
+        for key, n in ovcounts.items():
+            if n:
+                print(f"   {key} -> {want[key]}: {n} 处")
     for d, n in sorted(per_dir.items(), key=lambda kv: -kv[1])[:12]:
         print(f"  {d}: {n} 处")
     if not args.dry_run and total:
         print("\n下一步：")
         print("  python tools/build_static_from_m.py . zh_Hans")
         print("  python tools/build_manifest.py --root .")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
