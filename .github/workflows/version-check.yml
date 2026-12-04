@@ -1,0 +1,54 @@
+name: game-version-check
+
+# 游戏版本前进（1.18.0 → 1.19.0）才是吸收上游修正的时机：几个译文仓库都跟着
+# 游戏版本动，版本不动的时候按月/按季扫描只会产生噪音。这里只做检测和报告，
+# 不写任何译文——真正的吸收是人在本地跑的（见 README §5）。
+on:
+  schedule:
+    - cron: "0 4 * * 1"   # 每周一 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compare published version with baseline
+        id: version
+        run: |
+          set +e
+          python tools/check_game_version.py --remote --report \
+            --summary "$RUNNER_TEMP/report.md" > "$RUNNER_TEMP/out.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/out.txt"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "version=$(sed -n 's/^VERSION=//p' "$RUNNER_TEMP/out.txt" | head -1)" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "2" ]; then echo "newer=true" >> "$GITHUB_OUTPUT"; else echo "newer=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$code" = "1" ]; then echo "version probe failed"; exit 1; fi
+          exit 0
+
+      - name: Open or update a review issue
+        if: steps.version.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          title="[游戏 $VERSION] 上游可能已跟进，需要一次定向吸收"
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$RUNNER_TEMP/report.md"
+            echo "commented on #$existing"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          fi

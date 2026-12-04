@@ -165,6 +165,36 @@ git diff --stat && git diff -- translations/ | head                     # 逐条
 上游优先级就等于脚本里 `SOURCES` 的顺序（`b294` → `Blackchocola` → `ztztfdsf`）：同一个 key
 被多个上游同时提供时，**排在前面的赢**，且一旦赢过就固定下来，不会因为上游后更新而换人。
 
+### 什么时候吸收上游修正：看游戏版本，不看日历
+
+几个译文仓库都是**跟着游戏版本重新封包发 Release** 的（例如 ztztfdsf 的仓库每次游戏更新都会
+出新的 Android 整合包），版本不动的时候按月/按季扫描没有任何新内容。所以触发点是
+**游戏本体版本前进**（1.18.0 → 1.19.0），不是固定周期。
+
+```bash
+# 本机安装 + 线上发布，两个都看
+python tools/check_game_version.py --local "F:/DMM Games/ドットアビスX for GAMES PLAYER/dotabyss_x_cl" --remote
+# 版本前进时，顺带算一遍三个上游各自会覆盖多少条（只统计，不写文件）
+python tools/check_game_version.py --remote --report
+# 吸收并核对完之后，把基线推到新版本
+python tools/check_game_version.py --accept
+```
+
+退出码：`0` 无变化、`2` 检测到新版本、`1` 探测失败（可以拿来做脚本判断）。
+
+两个探测点：
+
+| 来源 | 怎么读 |
+|---|---|
+| 本机安装 | `<游戏目录>/ドットアビスX_Data/globalgamemanagers` 头部的 `PlayerSettings.bundleVersion`（同文件后面的 `absfuser/apphash/*` 是历史版本列表，还留着一个 `99.99.0`，不能取最大值） |
+| 线上发布 | `https://api.ntr.best/modding/android/mod/dotabyss` 的 `version` 字段——[release.ntr.best/mod/dotabyss](https://release.ntr.best/mod/dotabyss) 页面渲染的就是这份 JSON；Android 与 PC 端版本号一致 |
+
+基线存在 `.game-version.json`（`game_version` = 已经确认吸收到的版本）。CI 里的
+`game-version-check` 每周一跑一次线上探测：版本前进就在仓库开一个 issue 并附上三个上游的
+吸收预览，**不自动改任何译文、也不自动推进基线**——否则这条提醒会被自己消掉。
+
+### 发布后玩家侧要做什么
+
 ### 发布后玩家侧要做什么
 
 **重启游戏即可，不需要清缓存。** 原因是插件每次启动都会：

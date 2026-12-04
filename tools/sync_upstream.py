@@ -297,7 +297,7 @@ def main() -> None:
             tables = sorted(d.name for d in trans.glob("m_*") if d.is_dir())
             remote_tables = [k for k in remote_manifest if k.startswith("m_")]
             todo_tables = remote_tables or tables
-            t_add = t_files = 0
+            t_add = t_upd = t_files = 0
             for table in todo_tables:
                 remote = get_json(f"{base}/{table}/{LANG}.json")
                 if not isinstance(remote, dict):
@@ -306,12 +306,15 @@ def main() -> None:
                 local = load_local(path)
                 merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
                 t_add += added
+                t_upd += updated
                 if not args.dry_run and merged != local:
                     dump(path, merged)
                     t_files += 1
                     changed_files.append(table)
             grand_added += t_add
+            grand_updated += t_upd
             print(f"  m_* 表: 检查 {len(todo_tables)} 张，新增 {t_add} 条"
+                  + (f"，覆盖 {t_upd} 条" if t_upd else "")
                   + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
 
         # ---- masterdata published as one static bundle -----------------------
@@ -321,7 +324,7 @@ def main() -> None:
                 print("  static: 上游没有或读取失败，跳过")
             else:
                 tables = flatten_static(static)
-                t_add = t_new = t_files = 0
+                t_add = t_upd = t_new = t_files = 0
                 for table, remote in sorted(tables.items()):
                     path = trans / table / f"{LANG}.json"
                     local = load_local(path)
@@ -329,6 +332,7 @@ def main() -> None:
                     if not merged:
                         continue
                     t_add += added
+                    t_upd += updated
                     if not local:
                         t_new += 1
                     if not args.dry_run and merged != local:
@@ -336,7 +340,9 @@ def main() -> None:
                         t_files += 1
                         changed_files.append(table)
                 grand_added += t_add
+                grand_updated += t_upd
                 print(f"  static→m_* 表: {len(tables)} 张，新增 {t_add} 条"
+                      + (f"，覆盖 {t_upd} 条" if t_upd else "")
                       + (f"，新建 {t_new} 张表" if t_new else "")
                       + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
 
