@@ -17,7 +17,7 @@
 | [ztztfdsf/dotabyss-x-mod](https://github.com/ztztfdsf/dotabyss-x-mod) | `m_*` 表的大幅增补（+5 张表 / +9,721 条）、`ui_texts` 增补、人名增补；其基础译文来自繁中镜像经 OpenCC 转简 | 无 LICENSE、无声明 |
 | [0BlueYan0/dotabyss-translation-zh_Hant](https://github.com/0BlueYan0/dotabyss-translation-zh_Hant) | 经由 `ztztfdsf` 间接使用（繁体底本） | 无 LICENSE、无声明 |
 | [liuyuns2/Dot-abyess-Lienchu-version](https://github.com/liuyuns2/Dot-abyess-Lienchu-version)、[s88037zz/dotabyss-translation](https://github.com/s88037zz/dotabyss-translation) | **仅参考目录结构与哈希口径**，未复制其文本 | 无 LICENSE、无声明 |
-| [s88037zz/AbyssMod](https://github.com/s88037zz/AbyssMod) | 仅阅读其加载逻辑以确认数据形状，**未复制代码** | MIT |
+| [s88037zz/AbyssMod](https://github.com/s88037zz/AbyssMod) | 仅阅读其加载逻辑以确认数据形状，**未复制代码** | MIT（`Copyright (c) 2026 Jitsu`，基于 anosu/AbyssMod v1.0.4） |
 | [anosu/AbyssMod](https://github.com/anosu/AbyssMod) | 原始插件与原始汉化的鼻祖，本仓库不含其任何二进制 | 未声明 |
 | 游戏本体文本与美术 | 译文是对日文原文的演绎；按钮图是对游戏 UI 图的改图；日文原文作为查表键保留 | © EXNOA LLC / FANZAGAMES |
 
@@ -27,6 +27,17 @@
 - `translations/` 下的**译文数据**：**不由本仓库授权**。它仍然属于上面各项目的作者以及游戏权利
   方；要再分发或商用，请直接联系原作者与权利方。
 - `translations/replacements/*.png`：游戏 UI 美术的汉化改图，同样属于游戏权利方。
+
+### 插件（不在本仓库内）
+
+翻译插件本体由 Jitsu 开发，代码以 **MIT** 发布（`Copyright (c) 2026 Jitsu`，源自
+[anosu/AbyssMod](https://github.com/anosu/AbyssMod) v1.0.4；当前社群源码见
+[s88037zz/AbyssMod](https://github.com/s88037zz/AbyssMod)）。本仓库**不含、也不分发**任何插件
+二进制，玩家自行从插件作者的发布处获取。
+
+> MIT 对再分发只有一个实质要求：随包附带版权声明与许可全文（允许修改、允许闭源分发，但不允许
+> 抹掉声明）。所以如果基于它打了补丁（如 `2.1.0_fix` 这类修正版）再发布给别人，包里应当带上
+> Jitsu 的 MIT 声明——那是**封包发布方**的义务；仅自己使用、不对外分发则没有这个要求。
 
 ## 3. 使用范围
 
