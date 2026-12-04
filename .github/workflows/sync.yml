@@ -19,8 +19,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Sync merge self-test
+        run: python tools/test_sync_safety.py
+
       - name: Merge upstream additions
         run: python tools/sync_upstream.py
+
+      - name: Normalize imported wording
+        run: python tools/fix_vocab.py --root .
 
       - name: Rebuild derived files
         run: |

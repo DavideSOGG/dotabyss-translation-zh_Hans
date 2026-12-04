@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Sync merge self-test
+        run: python tools/test_sync_safety.py
+
       - name: Derive static bundle from m_* tables
         run: python tools/build_static_from_m.py . zh_Hans
 

@@ -105,7 +105,8 @@ python tools/build_manifest.py --root . --check
 ```bash
 python tools/sync_upstream.py            # 只补新增，本地已有译文不覆盖
 python tools/sync_upstream.py --dry-run  # 只看会改什么
-python tools/sync_upstream.py --overwrite  # 上游优先（慎用，会覆盖本地修正）
+python tools/sync_upstream.py --overwrite --only Blackchocola  # 定向用某一上游覆盖（慎用）
+python tools/fix_vocab.py --root .       # 繁体字 / 港台用词收敛
 python tools/build_static_from_m.py . zh_Hans
 python tools/build_manifest.py --root .
 git add -A && git commit -m "sync: upstream" && git push
@@ -120,13 +121,49 @@ git add -A && git commit -m "sync: upstream" && git push
 - **形状自动适配**：`ui_texts` 以上游若发布成 `{节点路径: {原文: 译文}}`，会压平成插件要的
   扁平 `{原文: 译文}`（同一原文多路径打架时取出现次数最多的那条）；`static` 若发布成
   `{表: {字段: {原文: 译文}}}`，会按表压平进对应的 `m_*`；
-- 合并完必须重算 manifest，否则哈希与文件对不上（`--verify` 会报 `problems`）。
+- 合并完必须重算 manifest，否则哈希与文件对不上（`--verify` 会报 `problems`）；
+- 导入后跑一次 `tools/fix_vocab.py`，把上游带进来的繁体字（`阿德爾海德`、`砲塔`、`標題`）
+  和港台用词（`透过`、`机率`、`登入`）收敛成大陆写法；`m_ng_words` 跳过（它的"译文"
+  就是日文关键词本身）。
 
 当前的三个上游：`b294`（剧情/UI 主体）、`Blackchocola`（人名与 MasterData）、
 `ztztfdsf`（Android 版整合 mod，MasterData 覆盖最全）。`ztztfdsf` 的基础译文是繁体中文
 译本经 OpenCC t2s 转的，字符转了但部分用词仍是港台习惯，所以导入时做一次词表收敛
 （`机率→概率`、`透过→通过`、`登入→登录`，见脚本里 `fixes`）。它的剧情正文不导入：
 话数与本地一致、且存在把两行日文并进一个 key 的对齐问题。
+
+### 会不会把已有译文改坏？
+
+**不会。** 三个上游更新节奏各不相同，但写路径只有三条，且都是"合并"而不是"覆盖"：
+
+| 写什么 | 规则 |
+|---|---|
+| `novels/<话>/`、各扁平表、`m_*` | 逐 key 合并，**本地已有的 key 一律不动**；上游删掉/改名的 key 也不会删本地 |
+| 空值 / 纯空白 | 直接丢弃，不会用空串覆盖已有译文 |
+| `static/`、`manifest/`、`novels_*_all` | 纯派生，每次从 `m_*` 与源重算，不承载手工内容 |
+| `.sync-state.json` | 上游 manifest 拉取失败时**不写**，避免把增量基线清空 |
+
+三点保护性设计：
+
+1. `--overwrite` 必须同时给 `--only <上游名>`，否则直接报错退出——不存在"一次性用所有上游
+   覆盖全部译文"的用法，避免后跑的上游把前面的译文悄悄顶掉；
+2. `tools/test_sync_safety.py` 把上面这些规则写成了断言，**每次 CI（含每周自动同步）都先跑它**，
+   有任何一条被改动就红；
+3. 实测：把 `.sync-state.json` 里的上游哈希全部毒化（强制重下重合并）、同时在 `m_items`、
+   `ui_texts`、某话剧情里各手改一条译文，再跑一次全量同步 → 手改三条全部保留，
+   **0 个文件发生变化**。
+
+代价也要说清楚：因为"本地永远优先"，**上游之后的修正不会自动跟进来**（只会补新增条目）。
+要吸收某个上游的新译文，就定向覆盖它，先预览再执行：
+
+```bash
+python tools/sync_upstream.py --dry-run --overwrite --only Blackchocola   # 看会改多少条
+python tools/sync_upstream.py --overwrite --only Blackchocola            # 真的覆盖
+git diff --stat && git diff -- translations/ | head                     # 逐条看，不满意就 git checkout
+```
+
+上游优先级就等于脚本里 `SOURCES` 的顺序（`b294` → `Blackchocola` → `ztztfdsf`）：同一个 key
+被多个上游同时提供时，**排在前面的赢**，且一旦赢过就固定下来，不会因为上游后更新而换人。
 
 ### 发布后玩家侧要做什么
 

@@ -204,6 +204,14 @@ def main() -> None:
     ap.add_argument("--no-tables", action="store_true", help="skip m_* masterdata tables")
     args = ap.parse_args()
 
+    if args.overwrite and not args.only:
+        raise SystemExit(
+            "--overwrite 必须配合 --only <上游名> 使用。\n"
+            "它会用上游译文改写本地已有条目；三个上游一起覆盖时谁的译文胜出没有意义，\n"
+            "所以只允许「指定一个上游」的定向覆盖。先预览：\n"
+            "  python tools/sync_upstream.py --dry-run --overwrite --only Blackchocola"
+        )
+
     trans = args.root.resolve() / "translations"
     if not trans.is_dir():
         raise SystemExit(f"translations/ not found under {args.root.resolve()}")
@@ -223,14 +231,19 @@ def main() -> None:
         fixes = src.get("fixes") or None
         print(f"[{src['name']}]")
         remote_manifest = get_json(f"{base}/manifest/{LANG}.json") or {}
+        # A failed fetch must not be mistaken for "upstream is empty": that would
+        # wipe the incremental baseline recorded in .sync-state.json.
+        manifest_ok = bool(remote_manifest)
+        missing = set((state.get(src["name"]) or {}).get("missing") or [])
+        if src["novels"] and not manifest_ok:
+            print("  manifest: 上游读取失败，本次跳过该源并保留上次同步点")
 
         # ---- novels: fetch only stories that are new or changed upstream -----
-        if src["novels"]:
+        if src["novels"] and manifest_ok:
             remote_novels = remote_manifest.get("novels") or {}
             seen = (state.get(src["name"]) or {}).get("novels") or {}
             # On the first run there is no baseline: only fill in what is missing,
             # then record the upstream hashes for later diffing.
-            missing = set((state.get(src["name"]) or {}).get("missing") or [])
             first_run = not seen
             todo = [
                 sid for sid, digest in remote_novels.items()
@@ -327,17 +340,22 @@ def main() -> None:
                       + (f"，新建 {t_new} 张表" if t_new else "")
                       + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
 
-        # remember what upstream looked like, so the next run only fetches diffs
-        state[src["name"]] = {
-            "novels": remote_manifest.get("novels") or {},
-            "missing": sorted(missing),
-        }
+        # remember what upstream looked like, so the next run only fetches diffs.
+        # Only recorded when the manifest was really fetched: on a network error
+        # an empty baseline would be saved over the good one.
+        if manifest_ok or not src["novels"]:
+            state[src["name"]] = {
+                "novels": remote_manifest.get("novels") or {},
+                "missing": sorted(missing),
+            }
 
     if not args.dry_run:
         save_state(args.root.resolve(), state)
 
     print(f"\n汇总: 新增 {grand_added} 条，覆盖 {grand_updated} 条"
           + ("（dry-run，未写入任何文件）" if args.dry_run else f"，改动 {len(changed_files)} 个文件"))
+    if args.overwrite and grand_updated:
+        print(f"[!] --overwrite 生效：{grand_updated} 条本地译文已被上游改写，提交前先看 git diff")
     if not args.dry_run:
         print("\n下一步:")
         print("  python tools/build_static_from_m.py . zh_Hans")
