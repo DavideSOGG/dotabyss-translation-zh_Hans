@@ -2,9 +2,9 @@
 
 《ドットアビスX》AbyssMod 简体中文（`zh_Hans`）翻译资源，社区译文的合并整理版。
 
-- 剧情 1,480 话 / 65,000+ 条对照
-- UI 文本 16,310 条、人名 758 条
-- MasterData 149 张表（插件映射的 127 张全覆盖）
+- 剧情 1,480 话 / 66,000+ 条对照
+- UI 文本 17,154 条、人名 772 条
+- MasterData 154 张表 / 20,315 条（插件映射的 127 张全覆盖）
 - 同时提供 `static/` 整包与 `m_*` 逐表两套形态，**两条插件路线都能读**
 
 本仓库只包含文本资源，不含任何游戏本体文件。
@@ -117,7 +117,16 @@ git add -A && git commit -m "sync: upstream" && git push
 - 剧情按上游 manifest 的逐话哈希对比，只下载新增/变更的话（`.sync-state.json` 记录上次同步点，
   所以日常同步只拉增量，不会每次重下 1,480 话）；
 - `m_*` 逐表同样按 key 合并；`static` 由 `m_*` 派生，不要手改；
+- **形状自动适配**：`ui_texts` 以上游若发布成 `{节点路径: {原文: 译文}}`，会压平成插件要的
+  扁平 `{原文: 译文}`（同一原文多路径打架时取出现次数最多的那条）；`static` 若发布成
+  `{表: {字段: {原文: 译文}}}`，会按表压平进对应的 `m_*`；
 - 合并完必须重算 manifest，否则哈希与文件对不上（`--verify` 会报 `problems`）。
+
+当前的三个上游：`b294`（剧情/UI 主体）、`Blackchocola`（人名与 MasterData）、
+`ztztfdsf`（Android 版整合 mod，MasterData 覆盖最全）。`ztztfdsf` 的基础译文是繁体中文
+译本经 OpenCC t2s 转的，字符转了但部分用词仍是港台习惯，所以导入时做一次词表收敛
+（`机率→概率`、`透过→通过`、`登入→登录`，见脚本里 `fixes`）。它的剧情正文不导入：
+话数与本地一致、且存在把两行日文并进一个 key 的对齐问题。
 
 ### 发布后玩家侧要做什么
 
@@ -139,5 +148,6 @@ git add -A && git commit -m "sync: upstream" && git push
 - [b2941582329-lab/dotabyss-translation](https://github.com/b2941582329-lab/dotabyss-translation) —— 剧情、UI 文本主体
 - [Blackchocola/dotabyss-translation-zh_Hans](https://github.com/Blackchocola/dotabyss-translation-zh_Hans) —— 人名、MasterData 表、标题/描述/能力文本
 - [liuyuns2/Dot-abyess-Lienchu-version](https://github.com/liuyuns2/Dot-abyess-Lienchu-version) / [s88037zz/dotabyss-translation](https://github.com/s88037zz/dotabyss-translation) —— 结构与参考
+- [ztztfdsf/dotabyss-x-mod](https://github.com/ztztfdsf/dotabyss-x-mod) —— MasterData 全表主体（其基础译文源自 [0BlueYan0/dotabyss-translation-zh_Hant](https://github.com/0BlueYan0/dotabyss-translation-zh_Hant) 经 OpenCC 转简）
 
 如原作者希望调整署名或下架内容，请开 issue。

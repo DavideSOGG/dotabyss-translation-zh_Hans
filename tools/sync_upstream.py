@@ -16,6 +16,15 @@ Usage:
     python tools/sync_upstream.py --dry-run      # report only
     python tools/sync_upstream.py --overwrite    # upstream wins on conflicts
     python tools/sync_upstream.py --only Blackchocola --no-tables
+
+Sources may shape their data differently from this repo. Two adapters are
+applied automatically:
+
+  * ui_texts / names published as {path: {ja: zh}} (path-keyed, e.g. the
+    Android mod repo) are flattened to the flat {ja: zh} this client reads;
+    when several paths disagree on one string the most frequent one wins.
+  * a static bundle published as {table: {field: {ja: zh}}} is flattened into
+    the flat {ja: zh} m_* tables this repo treats as the masterdata source.
 """
 from __future__ import annotations
 
@@ -43,6 +52,20 @@ SOURCES = [
         "novels": True,
         "sections": ["names", "titles", "descriptions", "ability_descriptions"],
         "tables": True,
+    },
+    {
+        # Android mod repo. Its novels are per-story but merged lines (keys no
+        # longer match the Japanese lines) and it adds no story this repo lacks,
+        # so only names / ui_texts / masterdata are imported.
+        "name": "ztztfdsf",
+        "base": "https://raw.githubusercontent.com/ztztfdsf/dotabyss-x-mod/refs/heads/main/translations",
+        "novels": False,
+        "sections": ["names", "ui_texts"],
+        "tables": False,
+        "static_as_tables": True,
+        # base text is a traditional-Chinese translation run through OpenCC t2s,
+        # so a few Taiwan words survive the character conversion
+        "fixes": {"机率": "概率", "透过": "通过", "登入": "登录"},
     },
 ]
 
@@ -90,13 +113,24 @@ def dump(path: Path, obj) -> bool:
     return True
 
 
-def merge_dict(local: dict, remote: dict, overwrite: bool) -> tuple[dict, int, int]:
-    """Union of both sides; local wins unless overwrite."""
+def merge_dict(
+    local: dict, remote: dict, overwrite: bool, fixes: dict[str, str] | None = None
+) -> tuple[dict, int, int]:
+    """Union of both sides; local wins unless overwrite.
+
+    `fixes` rewrites upstream wording into mainland usage before merging, for
+    sources whose base text is a traditional-Chinese translation converted to
+    simplified (that conversion maps characters, not vocabulary).
+    """
     merged = dict(local)
     added = updated = 0
     for key, value in remote.items():
         if not isinstance(value, str) or not value.strip():
             continue
+        if fixes:
+            for bad, good in fixes.items():
+                if bad in value:
+                    value = value.replace(bad, good)
         if key not in merged:
             merged[key] = value
             added += 1
@@ -104,6 +138,42 @@ def merge_dict(local: dict, remote: dict, overwrite: bool) -> tuple[dict, int, i
             merged[key] = value
             updated += 1
     return merged, added, updated
+
+
+def flatten_path_map(obj: dict) -> dict:
+    """{path: {ja: zh}} -> {ja: zh}; the most frequent translation wins.
+
+    The Android mod keys ui_texts by runtime node path (including wildcard and
+    depth-expanded copies of the same string). This client only does
+    text-to-text lookup, so the path is dropped and duplicates collapse.
+    """
+    votes: dict[str, dict[str, int]] = {}
+    for sub in obj.values():
+        if not isinstance(sub, dict):
+            continue
+        for ja, zh in sub.items():
+            if isinstance(zh, str) and zh.strip():
+                bucket = votes.setdefault(ja, {})
+                bucket[zh] = bucket.get(zh, 0) + 1
+    return {ja: max(c.items(), key=lambda kv: kv[1])[0] for ja, c in votes.items()}
+
+
+def flatten_static(static: dict) -> dict[str, dict]:
+    """{table: {field: {ja: zh}}} -> {table: {ja: zh}}."""
+    tables: dict[str, dict] = {}
+    for table, fields in static.items():
+        if not isinstance(fields, dict):
+            continue
+        flat: dict[str, str] = {}
+        for sub in fields.values():
+            if not isinstance(sub, dict):
+                continue
+            for ja, zh in sub.items():
+                if isinstance(zh, str) and zh.strip() and ja not in flat:
+                    flat[ja] = zh
+        if flat:
+            tables[table] = flat
+    return tables
 
 
 STATE_FILE = ".sync-state.json"
@@ -150,6 +220,7 @@ def main() -> None:
         if args.only and src["name"] != args.only:
             continue
         base = src["base"].rstrip("/")
+        fixes = src.get("fixes") or None
         print(f"[{src['name']}]")
         remote_manifest = get_json(f"{base}/manifest/{LANG}.json") or {}
 
@@ -177,7 +248,7 @@ def main() -> None:
                     continue
                 path = trans / "novels" / sid / f"{LANG}.json"
                 local = load_local(path)
-                merged, added, updated = merge_dict(local, remote, args.overwrite)
+                merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
                 story_add += added
                 story_upd += updated
                 if not args.dry_run and merged != local:
@@ -196,9 +267,11 @@ def main() -> None:
             if not isinstance(remote, dict):
                 print(f"  {section}: 上游没有或读取失败，跳过")
                 continue
+            if any(isinstance(v, dict) for v in remote.values()):
+                remote = flatten_path_map(remote)
             path = trans / section / f"{LANG}.json"
             local = load_local(path)
-            merged, added, updated = merge_dict(local, remote, args.overwrite)
+            merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
             grand_added += added
             grand_updated += updated
             print(f"  {section}: +{added} 条" + (f"，覆盖 {updated} 条" if updated else ""))
@@ -218,7 +291,7 @@ def main() -> None:
                     continue
                 path = trans / table / f"{LANG}.json"
                 local = load_local(path)
-                merged, added, updated = merge_dict(local, remote, args.overwrite)
+                merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
                 t_add += added
                 if not args.dry_run and merged != local:
                     dump(path, merged)
@@ -227,6 +300,32 @@ def main() -> None:
             grand_added += t_add
             print(f"  m_* 表: 检查 {len(todo_tables)} 张，新增 {t_add} 条"
                   + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
+
+        # ---- masterdata published as one static bundle -----------------------
+        if src.get("static_as_tables"):
+            static = get_json(f"{base}/static/{LANG}.json")
+            if not isinstance(static, dict):
+                print("  static: 上游没有或读取失败，跳过")
+            else:
+                tables = flatten_static(static)
+                t_add = t_new = t_files = 0
+                for table, remote in sorted(tables.items()):
+                    path = trans / table / f"{LANG}.json"
+                    local = load_local(path)
+                    merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
+                    if not merged:
+                        continue
+                    t_add += added
+                    if not local:
+                        t_new += 1
+                    if not args.dry_run and merged != local:
+                        dump(path, merged)
+                        t_files += 1
+                        changed_files.append(table)
+                grand_added += t_add
+                print(f"  static→m_* 表: {len(tables)} 张，新增 {t_add} 条"
+                      + (f"，新建 {t_new} 张表" if t_new else "")
+                      + (f"，改写 {t_files} 张表" if not args.dry_run else ""))
 
         # remember what upstream looked like, so the next run only fetches diffs
         state[src["name"]] = {
