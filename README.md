@@ -165,37 +165,44 @@ git diff --stat && git diff -- translations/ | head                     # 逐条
 上游优先级就等于脚本里 `SOURCES` 的顺序（`b294` → `Blackchocola` → `ztztfdsf`）：同一个 key
 被多个上游同时提供时，**排在前面的赢**，且一旦赢过就固定下来，不会因为上游后更新而换人。
 
-### 什么时候吸收上游修正：看游戏版本，不看日历
+### 什么时候同步：等上游真的发布，不猜版本号
 
-几个译文仓库都是**跟着游戏版本重新封包发 Release** 的（例如 ztztfdsf 的仓库每次游戏更新都会
-出新的 Android 整合包），版本不动的时候按月/按季扫描没有任何新内容。所以触发点是
-**游戏本体版本前进**（1.18.0 → 1.19.0），不是固定周期。
+两条理由，都是实践里踩出来的：
+
+1. **本机版本没用**。游戏是手动更新的，你更新得早不代表社区包跟上了——社区通常要隔几个小时才
+   重新封包发 Release。那一刻去拉，多半还拿不到新译文，白跑一趟。
+2. **版本号不可预测**。可能是 `1.18.1` 这种小修，可能是 `1.19.0` 正常迭代，也可能内容/UI 大改
+   直接跳版（历史上出现过 `1.1.0` → `1.13.0`）。所以脚本里**没有任何版本大小比较**，只看
+   "变没变"。
+
+检测的是上游的**发布动作**本身：
+
+| 指纹 | 来源 |
+|---|---|
+| 汉化包 | `https://api.ntr.best/modding/android/mod/dotabyss` 的 `file_md5`（[release.ntr.best/mod/dotabyss](https://release.ntr.best/mod/dotabyss) 页面渲染的就是这份 JSON）+ `version` 只作展示 |
+| 每个译文仓库 | 各自 `translations/` 路径下最新提交的 SHA（GitHub API）+ `manifest/zh_Hans.json` 的 sha256 |
 
 ```bash
-# 本机安装 + 线上发布，两个都看
-python tools/check_game_version.py --local "F:/DMM Games/ドットアビスX for GAMES PLAYER/dotabyss_x_cl" --remote
-# 版本前进时，顺带算一遍三个上游各自会覆盖多少条（只统计，不写文件）
-python tools/check_game_version.py --remote --report
-# 吸收并核对完之后，把基线推到新版本
-python tools/check_game_version.py --accept
+python tools/check_upstream.py            # 有没有新发布（退出码 0 无 / 2 有 / 1 探测失败）
+python tools/check_upstream.py --report   # + 只对变化的上游跑一次吸收预览
+python tools/check_upstream.py --accept   # 同步/确认完之后推进基线
 ```
 
-退出码：`0` 无变化、`2` 检测到新版本、`1` 探测失败（可以拿来做脚本判断）。
+`--report` 的输出举例（只统计、不写文件）：
 
-两个探测点：
+```
+  ztztfdsf       新增 0 条 / 会覆盖 75 条
+```
 
-| 来源 | 怎么读 |
-|---|---|
-| 本机安装 | `<游戏目录>/ドットアビスX_Data/globalgamemanagers` 头部的 `PlayerSettings.bundleVersion`（同文件后面的 `absfuser/apphash/*` 是历史版本列表，还留着一个 `99.99.0`，不能取最大值） |
-| 线上发布 | `https://api.ntr.best/modding/android/mod/dotabyss` 的 `version` 字段——[release.ntr.best/mod/dotabyss](https://release.ntr.best/mod/dotabyss) 页面渲染的就是这份 JSON；Android 与 PC 端版本号一致 |
+基线存在 `.upstream-state.json`。CI 里的 `upstream-watch` 每 6 小时探一次：**只有真的出现新发布
+才会开 issue**（每个发布一个 issue，标题带指纹，同一个发布重复检测不会刷屏），**从不改译文、
+也不自动推进基线**——否则这条提醒会被自己消掉。
 
-基线存在 `.game-version.json`（`game_version` = 已经确认吸收到的版本）。CI 里的
-`game-version-check` 每周一跑一次线上探测：版本前进就在仓库开一个 issue 并附上三个上游的
-吸收预览，**不自动改任何译文、也不自动推进基线**——否则这条提醒会被自己消掉。
-
-> GitHub 会在公开仓库连续 60 天没有提交后自动停用定时任务（会发邮件）。两版之间隔得久，
-> 收到这类邮件时在 Actions 页重新启用即可；也可以随时在本地手动跑一次上面那条
-> `--local ... --remote` 命令。
+> 注意这两件事是分工的：每周的 `sync-upstream` 已经把**新增**条目自动收进来了；`upstream-watch`
+> 提醒的是"该看一眼要不要定向吸收"（即覆盖已有译文的那些差异）。
+>
+> GitHub 会在公开仓库连续 60 天没有提交后自动停用定时任务（会发邮件）。收到这类邮件时在
+> Actions 页重新启用即可，也可以随时在本地手动跑一次 `check_upstream.py`。
 
 ### 发布后玩家侧要做什么
 

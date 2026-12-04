@@ -1,0 +1,29 @@
+{
+  "accepted_at": "2026-12-04T16:37:42+08:00",
+  "package": {
+    "file_md5": "db70ed7866daad2dcb020c6e949444e2",
+    "published_at": "2026-12-01T16:16:24+08:00",
+    "source_version": "1.18.0",
+    "version": "1.18.0"
+  },
+  "sources": {
+    "Blackchocola": {
+      "commit": "29f14ab48a533c4743b1ca7f2760a7143192dfc2",
+      "commit_date": "2026-11-30T10:34:10Z",
+      "manifest": "2cba233beac68c8ddf329c54bb05fbd5caad9c5849460b832b8f729379ce09fd",
+      "repo": "Blackchocola/dotabyss-translation-zh_Hans"
+    },
+    "b294": {
+      "commit": "bb15b952ba33631ad03aa010877c6729265f7c78",
+      "commit_date": "2026-12-01T11:46:59Z",
+      "manifest": "199c9f6877b4f1561841891fe3754fa1c53994c96b0b95670ec7a389d9783fc3",
+      "repo": "b2941582329-lab/dotabyss-translation"
+    },
+    "ztztfdsf": {
+      "commit": "0710b40f26534d200cca6f90657500f9f8252d18",
+      "commit_date": "2026-11-30T14:38:52Z",
+      "manifest": "c0a320ca8196b30f6052a5073576939dcb02383ea07e7db69ee5ab9b1a2bdca3",
+      "repo": "ztztfdsf/dotabyss-x-mod"
+    }
+  }
+}

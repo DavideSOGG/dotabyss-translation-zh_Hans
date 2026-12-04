@@ -1,0 +1,61 @@
+name: upstream-watch
+
+# 触发条件是「上游真的发布/提交了新东西」，不是日历、也不是版本号推演：
+#   1. 汉化包接口 api.ntr.best 的 file_md5（release.ntr.best/mod/dotabyss 的数据源）
+#   2. 三个译文仓库 touched translations/ 的最新提交 + manifest 的 sha256
+# 版本号只用来做人类可读的标签，脚本不做大小比较（曾经 1.1.0 -> 1.13.0 跳版）。
+# 本 workflow 只检测、只报告：不改译文、不推进基线。
+on:
+  schedule:
+    - cron: "0 */6 * * *"   # 每 6 小时
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check upstream publications
+        id: watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python tools/check_upstream.py --report \
+            --summary "$RUNNER_TEMP/report.md" > "$RUNNER_TEMP/out.txt" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/out.txt"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$(sed -n 's/^VERSION=//p' "$RUNNER_TEMP/out.txt" | head -1)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(sed -n 's/^TAG=//p' "$RUNNER_TEMP/out.txt" | head -1)" >> "$GITHUB_OUTPUT"
+          echo "sources=$(sed -n 's/^SOURCES=//p' "$RUNNER_TEMP/out.txt" | head -1)" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "2" ]; then echo "newer=true" >> "$GITHUB_OUTPUT"; else echo "newer=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "$code" = "1" ]; then echo "上游探测失败"; exit 1; fi
+          exit 0
+
+      - name: Open a review issue (one per publication)
+        if: steps.watch.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.watch.outputs.version }}
+          TAG: ${{ steps.watch.outputs.tag }}
+          SOURCES: ${{ steps.watch.outputs.sources }}
+        run: |
+          label="${VERSION:-未变化}"
+          title="[上游 $label / ${TAG:-no-tag}] 译文包有新发布（${SOURCES:-package}）"
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -n "$existing" ]; then
+            echo "issue #$existing already tracks this publication, skipping"
+            exit 0
+          fi
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
