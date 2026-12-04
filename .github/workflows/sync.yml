@@ -28,6 +28,9 @@ jobs:
       - name: Normalize imported wording
         run: python tools/fix_vocab.py --root .
 
+      - name: Keep short labels at their original width
+        run: python tools/ui_fit.py --root .
+
       - name: Rebuild derived files
         run: |
           python tools/build_static_from_m.py . zh_Hans

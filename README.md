@@ -66,6 +66,8 @@ tools/
   build_manifest.py              重算清单 + 分包 + 校验
   build_m_from_static.py         从 static 派生 m_* 逐表
   flatten_ui_texts.py            把嵌套 ui_texts 拍平
+  fix_vocab.py                   繁体字 / 港台用词收敛
+  ui_fit.py                      短标签宽度保护（个别 key 保留原文）
 ```
 
 ---
@@ -111,6 +113,7 @@ python tools/sync_upstream.py            # 只补新增，本地已有译文不�
 python tools/sync_upstream.py --dry-run  # 只看会改什么
 python tools/sync_upstream.py --overwrite --only Blackchocola  # 定向用某一上游覆盖（慎用）
 python tools/fix_vocab.py --root .       # 繁体字 / 港台用词收敛
+python tools/ui_fit.py --root .          # 短标签宽度保护（见下）
 python tools/build_static_from_m.py . zh_Hans
 python tools/build_manifest.py --root .
 git add -A && git commit -m "sync: upstream" && git push
@@ -135,6 +138,24 @@ git add -A && git commit -m "sync: upstream" && git push
 译本经 OpenCC t2s 转的，字符转了但部分用词仍是港台习惯，所以导入时做一次词表收敛
 （`机率→概率`、`透过→通过`、`登入→登录`，见脚本里 `fixes`）。它的剧情正文不导入：
 话数与本地一致、且存在把两行日文并进一个 key 的对齐问题。
+
+### 短标签：宁可不翻，也不让它折行
+
+有些标签画在一个按下日文原串量好的框里，文字比框宽时 Unity 会自己折行。`Lv` 大约
+1 em，`等级` 是 2 em，于是编队界面的等级标签折成「等」「级」两行，这一行里的等级数字
+也被挤得放不下三位数，跟着一起折。
+
+`tools/ui_fit.py` 用一张短表管住这类 key：表里的 key 译文固定等于原文。
+
+```bash
+python tools/ui_fit.py --root .            # 应用规则
+python tools/ui_fit.py --root . --check    # CI 守卫，被改回译文就报错
+python tools/ui_fit.py --root . --report   # 列出其它疑似超宽的短串（只提示，不改）
+```
+
+`羁绊Lv`、`同步Lv`、`玩家Lv` 这些本来就含 Latin 的串不受影响，也不在表里。要加一条，
+在 `KEEP_ORIGINAL` 里写一行即可；不确定哪些短串可疑时先跑 `--report`，它把译文宽度
+接近原文两倍的条目列出来，再人工判断。
 
 ### 会不会把已有译文改坏？
 
