@@ -9,6 +9,10 @@
 
 本仓库只包含文本资源，不含任何游戏本体文件。
 
+> **许可**：`tools/`、`.github/` 的代码是 MIT（[`LICENSE`](LICENSE)）；`translations/` 的译文
+> **不由本仓库授权**——上游几家都没有声明许可，默认「保留所有权利」，本仓库只署名、不收费、
+> 可下架。详见 [`NOTICE.md`](NOTICE.md)。
+
 ---
 
 ## 1. 怎么用
@@ -218,14 +222,23 @@ python tools/check_upstream.py --accept   # 同步/确认完之后推进基线
 只有当**换了 CDN 地址**或目录结构大改时，才需要手动删一次
 `BepInEx/plugins/AbyssMod/cache/translations`。
 
-## 6. 来源与致谢
+## 6. 来源、许可与版权
+
+**代码与译文分开看**（详见 [`NOTICE.md`](NOTICE.md)）：
+
+- `tools/`、`.github/` 的代码与脚本：**MIT**，见 [`LICENSE`](LICENSE)；
+- `translations/` 的译文数据：**本仓库不授权**。它属于各上游作者和游戏权利方，MIT 不覆盖它。
 
 译文合并自以下社区项目，仅供个人游戏本地化使用：
 
-- [anosu/AbyssMod](https://github.com/anosu/AbyssMod) —— 插件与原始翻译框架
-- [b2941582329-lab/dotabyss-translation](https://github.com/b2941582329-lab/dotabyss-translation) —— 剧情、UI 文本主体
+- [anosu/AbyssMod](https://github.com/anosu/AbyssMod) —— 插件与原始翻译框架（本仓库不含其二进制）
+- [b2941582329-lab/dotabyss-translation](https://github.com/b2941582329-lab/dotabyss-translation) —— 剧情、UI 文本主体，以及 `replacements/` 下 8 张按钮改图
 - [Blackchocola/dotabyss-translation-zh_Hans](https://github.com/Blackchocola/dotabyss-translation-zh_Hans) —— 人名、MasterData 表、标题/描述/能力文本
-- [liuyuns2/Dot-abyess-Lienchu-version](https://github.com/liuyuns2/Dot-abyess-Lienchu-version) / [s88037zz/dotabyss-translation](https://github.com/s88037zz/dotabyss-translation) —— 结构与参考
 - [ztztfdsf/dotabyss-x-mod](https://github.com/ztztfdsf/dotabyss-x-mod) —— MasterData 全表主体（其基础译文源自 [0BlueYan0/dotabyss-translation-zh_Hant](https://github.com/0BlueYan0/dotabyss-translation-zh_Hant) 经 OpenCC 转简）
+- [liuyuns2/Dot-abyess-Lienchu-version](https://github.com/liuyuns2/Dot-abyess-Lienchu-version) / [s88037zz/dotabyss-translation](https://github.com/s88037zz/dotabyss-translation) —— 结构与参考（未复制文本）
 
-如原作者希望调整署名或下架内容，请开 issue。
+**许可状态提醒**：以上译文仓库目前都**没有 `LICENSE` 文件、README 里也没有任何授权声明**，
+按默认规则属于「保留所有权利」。所以本仓库对外只做**署名 + 非商业 + 可下架**，不宣称拥有这些
+译文的授权。游戏文本与美术的权利属于 © EXNOA LLC / FANZAGAMES。
+
+如原作者希望调整署名或下架内容，请开 issue，见 [`NOTICE.md`](NOTICE.md) §4。
