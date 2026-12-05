@@ -1,8 +1,8 @@
 {
-    "ability_descriptions": "b4a0840b4105538cc340198249d10eb8",
-    "descriptions": "dcc2b46de46f7138fa6de1198ad24000",
-    "hash": "c8849f6595de232910e7eb526a028240",
-    "m_ability_details": "5aecff9b34f05287b43811b0a61566b7",
+    "ability_descriptions": "86e8feb831b8e193bbbe6a2971d025e8",
+    "descriptions": "d8fdafbd07d5c17a317161e29db70d92",
+    "hash": "b8d054f8c7b33f6e5ad44b80edf1e151",
+    "m_ability_details": "b506c13c7803b027f27b1cc2396bc476",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_types": "6002452f0827a24cf5ed31de1aeca439",
     "m_accessories": "bd5aa8de5e9e1490d999d7a5edc14493",
@@ -106,7 +106,7 @@
     "m_nethers": "000ceeead14e785b34267a2f5e4d434a",
     "m_ng_words": "05a5ba1cebc40a09d858e87314fe7c9d",
     "m_novel_character_skins": "99f58322a0843b5ff5df4a0573747716",
-    "m_novel_characters": "5e7412b40ecf338a358d9e5dc9cf2eaf",
+    "m_novel_characters": "9d0bf794e3ae33bc7b35a453f068f776",
     "m_novel_events": "06ef411c5ed9ee9b4544033f43535f56",
     "m_novel_homes": "dd592873d04791533efde2f9d68d62fe",
     "m_novel_main_chapters": "90e4af190e0317cec00a5b1e75a5162b",
@@ -1655,7 +1655,7 @@
         "Button_Party_On.png": "cde35d2315742af96a98969d77503217",
         "manifest.json": "16872b930fc87b08278be46ee48e618b"
     },
-    "static": "21be32f09791dc43b3d3822ec7b77230",
+    "static": "c42375b98bdd36329fe6eaa7310d6d77",
     "titles": "744a65b028e606d113e5f31fbc5c3e36",
-    "ui_texts": "f65b90770486c7264258375c612c517b"
+    "ui_texts": "94af46283cca077777c83e5cd41ca955"
 }

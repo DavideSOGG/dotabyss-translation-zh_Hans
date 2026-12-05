@@ -68,6 +68,8 @@ tools/
   flatten_ui_texts.py            把嵌套 ui_texts 拍平
   fix_vocab.py                   繁体字 / 港台用词收敛
   ui_fit.py                      短标签宽度保护（个别 key 保留原文）
+  check_markup.py                花括号 / 颜色标签 / 占位符体检
+  repair_dialog.py               修标题简介错位与错位的花括号
 ```
 
 ---
@@ -159,6 +161,16 @@ python tools/ui_fit.py --root . --report   # 列出其它疑似超宽的短串�
 `羁绊Lv`、`同步Lv`、`玩家Lv` 这些本来就含 Latin 的串不受影响，也不在表里。要加一条，
 在 `KEEP_ORIGINAL` 里写一行即可；不确定哪些短串可疑时先跑 `--report`，它把译文宽度
 接近原文两倍的条目列出来，再人工判断。
+
+### 落地到游戏里查残留
+
+插件有个收集器（`Collector/CollectText`，默认开着），把游戏里没匹配到译文的原文
+按类别写进 `BepInEx/plugins/AbyssMod/dump/*_raw.json`。正常玩一遍，这些文件就是
+"还漏了什么"的清单；和 `translations/` 对一遍，只留真缺的（启动早期抓到的多是误报）。
+
+`tools/check_markup.py` 是这个清单的上游保险：花括号、`{[槽位]}`、`<color>` 是否
+配对，占位符有没有被译丢。译文里把 `{0}` 写成实际数字（`01天08小时32分`）也会被它
+抓出来，这类句子进游戏只会显示那一次的值。
 
 ### 会不会把已有译文改坏？
 
