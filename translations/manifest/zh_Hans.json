@@ -1,7 +1,7 @@
 {
     "ability_descriptions": "86e8feb831b8e193bbbe6a2971d025e8",
     "descriptions": "d8fdafbd07d5c17a317161e29db70d92",
-    "hash": "b8d054f8c7b33f6e5ad44b80edf1e151",
+    "hash": "71bc3acf2390f3c172fc13de8308e585",
     "m_ability_details": "b506c13c7803b027f27b1cc2396bc476",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_types": "6002452f0827a24cf5ed31de1aeca439",
@@ -142,7 +142,7 @@
     "m_supplied_items": "08fe1d8b5d6b98ab180e61d98377727e",
     "m_tavern_building_info": "7ffe53c0df82c715e0f223ac6636e318",
     "m_tavern_cards": "44a4545760ae28d17d984537364f5d61",
-    "m_tavern_character_cards": "f733b0e10d9e81f27008f01b78eaf523",
+    "m_tavern_character_cards": "7ff5f10c7db285c98971af3126ff70ed",
     "m_tavern_dialogue": "63c16c97187ad0de4e46b869fef26b58",
     "m_tavern_text_color": "7f8e80aa8341213b495515f26062714a",
     "m_tavern_works": "9c066deca6d484ad4b7bc9c9a3a32d2d",
@@ -1655,7 +1655,7 @@
         "Button_Party_On.png": "cde35d2315742af96a98969d77503217",
         "manifest.json": "16872b930fc87b08278be46ee48e618b"
     },
-    "static": "c42375b98bdd36329fe6eaa7310d6d77",
+    "static": "7b66dd7cc53df2e6a5da02b236b147ad",
     "titles": "744a65b028e606d113e5f31fbc5c3e36",
-    "ui_texts": "94af46283cca077777c83e5cd41ca955"
+    "ui_texts": "975471e2cc39d5dabea5f4bec9910ed0"
 }

@@ -65,6 +65,7 @@ WORDS: dict[str, str] = {
     "透过": "通过",   # 透過
     "机率": "概率",   # 機率
     "登入": "登录",   # 登入
+    "满足度": "满意度",  # 満足度：多数表已用「满意度」，少数上游写「满足度」
 }
 
 # Per-key wording, for one upstream that renders 絆 as 「好感度」 while the rest
