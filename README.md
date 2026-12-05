@@ -172,6 +172,17 @@ python tools/ui_fit.py --root . --report   # 列出其它疑似超宽的短串�
 配对，占位符有没有被译丢。译文里把 `{0}` 写成实际数字（`01天08小时32分`）也会被它
 抓出来，这类句子进游戏只会显示那一次的值。
 
+`tools/absorb_dump.py` 直接吃这份清单：认识形状的（`「<标题>」<br>を再生します。…`、
+抽卡确认框、`Rank4 普通 <道具>`、`<日期>に解放` 等）自动补译，捕获到的部分原样保留；
+形状未知的打印出来等人工翻，含假名的半成品一律不写入。
+
+```bash
+python tools/absorb_dump.py --root . \
+    --dump "F:\...\dotabyss_x_cl\BepInEx\plugins\AbyssMod\dump"
+python tools/fix_vocab.py --root .        # 新补的句子也过一遍用词收敛
+python tools/build_manifest.py --root .
+```
+
 ### 会不会把已有译文改坏？
 
 **不会。** 三个上游更新节奏各不相同，但写路径只有三条，且都是"合并"而不是"覆盖"：

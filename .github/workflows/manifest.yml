@@ -36,6 +36,9 @@ jobs:
       - name: Placeholder and markup guard
         run: python tools/check_markup.py --root . --check
 
+      - name: Wording consistency guard
+        run: python tools/term_audit.py --root . --check
+
       - name: Derive static bundle from m_* tables
         run: python tools/build_static_from_m.py . zh_Hans
 
