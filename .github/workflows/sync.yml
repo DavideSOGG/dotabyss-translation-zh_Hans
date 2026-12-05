@@ -37,6 +37,7 @@ jobs:
       - name: Rebuild derived files
         run: |
           python tools/build_static_from_m.py . zh_Hans
+          python tools/mirror_unpatched.py --root .
           python tools/build_manifest.py --root .
           python tools/build_manifest.py --root . --verify
 

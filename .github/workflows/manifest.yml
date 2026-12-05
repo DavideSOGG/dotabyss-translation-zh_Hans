@@ -42,6 +42,9 @@ jobs:
       - name: Derive static bundle from m_* tables
         run: python tools/build_static_from_m.py . zh_Hans
 
+      - name: Expose tables the plugin cannot patch
+        run: python tools/mirror_unpatched.py --root .
+
       - name: Rebuild manifest and novel bundles
         run: python tools/build_manifest.py --root .
 
@@ -50,7 +53,7 @@ jobs:
 
       - name: Commit generated files if changed
         run: |
-          git add translations/manifest/zh_Hans.json translations/static translations/novels_evs_all translations/novels_hmn_all translations/novels_hmr_all translations/novels_mas_all translations/novels_men_all
+          git add translations/manifest/zh_Hans.json translations/static translations/ui_texts translations/novels_evs_all translations/novels_hmn_all translations/novels_hmr_all translations/novels_mas_all translations/novels_men_all
           if git diff --cached --quiet; then
             echo "manifest already up to date"
             exit 0

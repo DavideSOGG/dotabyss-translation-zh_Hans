@@ -183,6 +183,14 @@ python tools/fix_vocab.py --root .        # 新补的句子也过一遍用词收
 python tools/build_manifest.py --root .
 ```
 
+### 插件打不到的表
+
+插件内置的 `master_mapping.json` 只覆盖 128 张 MasterData 表，本仓库翻了 154 张。
+差出来的 26 张正好是支线界面用的（`MSideStoryStages`、`MSideStoryTopCharacters`、
+`MNovelSideStories`、活动/训练关卡、 coaching 提示），所以光有译文也不会显示。
+`tools/mirror_unpatched.py` 把这些表的行镜像进 `ui_texts`，而 `ui_texts` 是插件对
+任意界面文字都会套用的表，等于绕过打表限制。已在 `manifest.yml`、`sync.yml` 里各跑一次。
+
 ### 会不会把已有译文改坏？
 
 **不会。** 三个上游更新节奏各不相同，但写路径只有三条，且都是"合并"而不是"覆盖"：
