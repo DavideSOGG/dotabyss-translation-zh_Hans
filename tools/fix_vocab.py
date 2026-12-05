@@ -69,6 +69,9 @@ WORDS: dict[str, str] = {
     # スタッフ：员工 是仓库主流（225 处），另两种写法散在同一条说明书里
     "工作人员": "员工",
     "职员": "员工",
+    # ガチャ：主流写法是「抽卡」，另两种是同一批上游带进来的
+    "转蛋": "抽卡",
+    "扭蛋": "抽卡",
 }
 
 # Per-key wording, for one upstream that renders 絆 as 「好感度」 while the rest
