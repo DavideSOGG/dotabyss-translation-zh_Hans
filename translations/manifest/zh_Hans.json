@@ -1,7 +1,7 @@
 {
     "ability_descriptions": "86e8feb831b8e193bbbe6a2971d025e8",
     "descriptions": "310ee280a64306383066301ad65996f7",
-    "hash": "924f7990115a398321d41fcdcb7a944b",
+    "hash": "192373e9a3f8bb59495dbfd26a5be2d1",
     "m_ability_details": "b506c13c7803b027f27b1cc2396bc476",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_types": "6002452f0827a24cf5ed31de1aeca439",
@@ -1657,5 +1657,5 @@
     },
     "static": "8ed28411c571a81afae858705a099b68",
     "titles": "f39cb4dcef25a82b046014becfa56675",
-    "ui_texts": "2114239f7d1fb494bf8c51193278bfdc"
+    "ui_texts": "ad1eea3e3088d1358ca79c99a5b7f03b"
 }

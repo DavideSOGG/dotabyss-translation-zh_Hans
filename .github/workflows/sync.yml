@@ -31,6 +31,9 @@ jobs:
       - name: Keep short labels at their original width
         run: python tools/ui_fit.py --root .
 
+      - name: Fill number-only composed dialogs
+        run: python tools/gen_composed_templates.py --root .
+
       - name: Check wording stayed consistent
         run: python tools/term_audit.py --root . --check
 

@@ -27,6 +27,9 @@ jobs:
       - name: Sync merge self-test
         run: python tools/test_sync_safety.py
 
+      - name: Fill number-only composed dialogs
+        run: python tools/gen_composed_templates.py --root .
+
       - name: Short label width guard
         run: python tools/ui_fit.py --root . --check
 
