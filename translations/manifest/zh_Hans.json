@@ -1,7 +1,7 @@
 {
     "ability_descriptions": "4f11680cf2c37d4da27a68aa967fd9d2",
     "descriptions": "9ba25d20708feb24b578370d1d6266ce",
-    "hash": "ac3992a6401f5704012d75d2fb2a0b8d",
+    "hash": "79f44d6b20fa717a024fda0413613503",
     "m_ability_details": "b506c13c7803b027f27b1cc2396bc476",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_types": "6002452f0827a24cf5ed31de1aeca439",
@@ -43,11 +43,11 @@
     "m_dictionary_non_player_characters": "6b4a1e1a2d4addf78ef1c80c266adbb6",
     "m_dictionary_world_groups": "e6f435764e0477ab16e9291ebda20dc6",
     "m_dictionary_worlds": "00cb3e046b886d0229db6d97d1558b7b",
-    "m_disaster_boss_messages": "d1bdc8d7a788d4f72e5fbdca854a39cf",
+    "m_disaster_boss_messages": "d76ae8142274d529407f4f812b89183a",
     "m_disaster_boss_restricts": "04a5e5093ffb16fcb7d069f9b0815391",
-    "m_disaster_bosses": "436c92fecd7479e9059e52462dbb11c3",
+    "m_disaster_bosses": "26182e004d6f8ade007175ca9b83e69c",
     "m_disaster_level_restricts": "ba4bcbfea127430e76b45cc5c0474e0b",
-    "m_disaster_quests": "436c92fecd7479e9059e52462dbb11c3",
+    "m_disaster_quests": "26182e004d6f8ade007175ca9b83e69c",
     "m_dungeons": "4a36389e9be95bcf316b4a23c68b0649",
     "m_enchantment_details": "13804a0aad81062cbccfb763046aa735",
     "m_encounter_campaigns": "7188ae8ecc32872f7a24d3e8009c7f2b",
@@ -1655,7 +1655,7 @@
         "Button_Party_On.png": "cde35d2315742af96a98969d77503217",
         "manifest.json": "16872b930fc87b08278be46ee48e618b"
     },
-    "static": "8ed28411c571a81afae858705a099b68",
+    "static": "a50e99c1db7e1c7e309783bf1311ea20",
     "titles": "ddcd109bf95fa85933897be8e709479c",
-    "ui_texts": "ad1eea3e3088d1358ca79c99a5b7f03b"
+    "ui_texts": "47858462d2f755447f696e66230921f7"
 }

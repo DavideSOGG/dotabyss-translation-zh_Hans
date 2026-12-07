@@ -64,6 +64,18 @@ def families(root: Path, lang: str) -> list[tuple[str, str]]:
 
     # 活动 / 支线的开放时间：年月日与时分都可能变，一个键覆盖全部。
     out.append(("{0}年{1}月{2}日{3}:{4}に解放", "{0}年{1}月{2}日{3}:{4}解锁"))
+
+    # 活动期间：2026/12/07 ～ 2026/12/13 04:59まで
+    out.append(("{0}/{1}/{2} ～ {3}/{4}/{5} {6}:{7}まで",
+                "{0}/{1}/{2} ～ {3}/{4}/{5} {6}:{7}截止"))
+
+    # 灾厄战出击确认：Boss 名是打表改好的中文，日文只剩句尾
+    bosses = root / "translations" / "m_disaster_bosses" / f"{lang}.json"
+    if bosses.is_file():
+        for cn in sorted(set(load(bosses).values())):
+            if KANA.search(cn) or "{" in cn or "}" in cn:
+                continue
+            out.append((f"{cn}に出撃します。", f"向{cn}出击。"))
     return out
 
 
