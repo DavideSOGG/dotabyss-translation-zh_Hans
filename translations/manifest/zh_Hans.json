@@ -1,7 +1,7 @@
 {
-    "ability_descriptions": "86e8feb831b8e193bbbe6a2971d025e8",
-    "descriptions": "310ee280a64306383066301ad65996f7",
-    "hash": "192373e9a3f8bb59495dbfd26a5be2d1",
+    "ability_descriptions": "4f11680cf2c37d4da27a68aa967fd9d2",
+    "descriptions": "9ba25d20708feb24b578370d1d6266ce",
+    "hash": "ac3992a6401f5704012d75d2fb2a0b8d",
     "m_ability_details": "b506c13c7803b027f27b1cc2396bc476",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_types": "6002452f0827a24cf5ed31de1aeca439",
@@ -156,7 +156,7 @@
     "m_visitors": "cb759cd761857f0de2c342b6fe13cd04",
     "m_weapon_skins": "1e46b58967a5e1aacb24ab0777973d3d",
     "m_weapons": "809b216553708f5ea3dc9b0f982b420a",
-    "names": "8dd16921d9ce966318613fd1d5ea5005",
+    "names": "22d36ff9e6458cd4f5764dfd1bf3f3b7",
     "novels": {
         "evs_10200010101": "a6b029057bc445487f47cb109ceb113e",
         "evs_10200010201": "4eff85f19ec04d13ea117e5178f0ad46",
@@ -227,8 +227,8 @@
         "evs_10300050101": "54658936471a9b4327aef6ab1ed4f700",
         "evs_10300050201": "5b990aa49ab6ffcbb20c3c3e6bda9c4d",
         "evs_10300060101": "b88f473980b2e42317c80d8c98fcab10",
-        "evs_10300060201": "7d23d74c8f4e2d016c39d820e84bd226",
-        "evs_10300060301": "97124096a74f018eb2e184a40cd552f7",
+        "evs_10300060201": "8806d3065846d02a90edad9c017ca319",
+        "evs_10300060301": "a66059f5d46cca77aa2ef6825c43a4dd",
         "evs_10400010101": "c484b6612900f2318ed90aa7fbe1f392",
         "evs_10600010101": "bb641b3d2578801749e4519416a817c2",
         "evs_10600020101": "fde152f8f8521bb087b8d10a2f7eea94",
@@ -673,7 +673,7 @@
         "hmr_10190100033": "2e4084838173fdec623b0ad04fa78e08",
         "hmr_10200100011": "1d18a7a2680fbc81ed82cc73cf482149",
         "hmr_10200100012": "6d56709ec72f953595310406277aaf62",
-        "hmr_10200100013": "2e6ca9ce66aeeb7ecb138d25efba77a0",
+        "hmr_10200100013": "e3e4bdedcb96692256c974a6b4a4fe43",
         "hmr_10200100021": "0a469521e46ff646117a507d7748ca65",
         "hmr_10200100022": "9df2c48c340468f0a8be80c8c28d7b26",
         "hmr_10200100023": "00d19ba18385003c89b5f6c3dbff7247",
@@ -1453,7 +1453,7 @@
         "men_10190100001": "16a0e85387e434c6e69b801d4241300f",
         "men_10190100002": "e9dcf1ae661bdf70eb4d7466cc06f6ad",
         "men_10190100003": "a06f319110b50ba7d8de2bcaefe563d0",
-        "men_10200100001": "257efe8a07c97af87b2bdf8dacdf57a0",
+        "men_10200100001": "0450a958de39a61076ce8fa7da0a0606",
         "men_10200100002": "57b75d6b921c8d0ad87e34b257bfb685",
         "men_10200100003": "07a3ccda1e0d8cf5a75c02b313b2758b",
         "men_10210100001": "3fa900df8dfe23662b27a1aea6f94e58",
@@ -1639,11 +1639,11 @@
         "men_11360100002": "0c10ef1221172264eac67a020a3b64a3",
         "men_11360100003": "1fd96a21db30da164c9ed73b7749bcd4"
     },
-    "novels_evs_all": "e076d6dd72f31cd336c078738c174400",
+    "novels_evs_all": "09769112c0e9a5df601d914ea69dc01f",
     "novels_hmn_all": "f197f4fc70fb21c72e07f9d6b91bf157",
-    "novels_hmr_all": "303d7bceb456412ec5f5bc4a79346109",
+    "novels_hmr_all": "b6c87566b84eba6442af1f964dcca52c",
     "novels_mas_all": "d3733253311b5d41665eec40ebfd0db1",
-    "novels_men_all": "ea7b4a87cc510512094196556baf485d",
+    "novels_men_all": "89e36935756c89aeb11afb0642b8d5f9",
     "replacements": {
         "Button_Character.png": "1db5f5173b1be13645dbfc9be49ca5ae",
         "Button_Character_On.png": "253f37e8a98f7e5941f4170d197009fd",
@@ -1656,6 +1656,6 @@
         "manifest.json": "16872b930fc87b08278be46ee48e618b"
     },
     "static": "8ed28411c571a81afae858705a099b68",
-    "titles": "f39cb4dcef25a82b046014becfa56675",
+    "titles": "ddcd109bf95fa85933897be8e709479c",
     "ui_texts": "ad1eea3e3088d1358ca79c99a5b7f03b"
 }
