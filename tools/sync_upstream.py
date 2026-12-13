@@ -23,8 +23,15 @@ applied automatically:
   * ui_texts / names published as {path: {ja: zh}} (path-keyed, e.g. the
     Android mod repo) are flattened to the flat {ja: zh} this client reads;
     when several paths disagree on one string the most frequent one wins.
-  * a static bundle published as {table: {field: {ja: zh}}} is flattened into
-    the flat {ja: zh} m_* tables this repo treats as the masterdata source.
+   * a static bundle published as {table: {field: {ja: zh}}} is flattened into
+     the flat {ja: zh} m_* tables this repo treats as the masterdata source.
+
+   The default policy is "local wins", but a few upstream fixes are better than
+   what this repo carries for the same key (truncations, naming drift, factual
+   wording errors). A source may list such keys under `prefer`: those entries
+   override the local value whenever the key already exists, after the same
+   `fixes` cleanup as the rest of that source. Add with care, after comparing
+   both sides by hand; additions need no entry here, they flow in normally.
 """
 from __future__ import annotations
 
@@ -66,6 +73,25 @@ SOURCES = [
         # base text is a traditional-Chinese translation run through OpenCC t2s,
         # so a few Taiwan words survive the character conversion
         "fixes": {"机率": "概率", "透过": "通过", "登入": "登录"},
+        # Reviewed 2026-12-13 against his fixes (commits 8bae335..e14811a):
+        # - 折角のデート…: ours dropped the おめかし clause (true truncation)
+        # - 天使の厄災を解析…: ours wrote 天之灾厄 while every other table of
+        #   ours says 天使之灾厄; his text matches our own naming
+        # - 氷河の厄災を解析…: ours mistranslated 護符 as 纹章
+        "prefer": {
+            "static": {
+                "m_character_skins": {
+                    "折角のデートなので、おめかしをと……\nいかがでしょうか、御主人様":
+                        "难得约会，我想着要好好打扮一下……\n您觉得如何，主人？",
+                },
+                "m_accessories": {
+                    "天使の厄災を解析して作られた護符\nその厄災に抵抗する力を秘めている。":
+                        "通过解析天使之灾厄制成的护符\n蕴含着抵抗该灾厄的力量。",
+                    "氷河の厄災を解析して作られた護符\nその厄災に抵抗する力を秘めている。":
+                        "通过解析冰河之灾厄制成的护符\n蕴含着抵抗该灾厄的力量。",
+                },
+            },
+        },
     },
 ]
 
@@ -138,6 +164,26 @@ def merge_dict(
             merged[key] = value
             updated += 1
     return merged, added, updated
+
+
+def apply_prefer(merged: dict, prefer: dict, fixes: dict[str, str] | None) -> int:
+    """Curated upstream wins: `prefer` overrides local text on existing keys.
+
+    Keys the local side does not carry are skipped here — they enter through
+    the normal merge as additions.
+    """
+    overridden = 0
+    for key, value in prefer.items():
+        if key not in merged or not isinstance(value, str) or not value.strip():
+            continue
+        if fixes:
+            for bad, good in fixes.items():
+                if bad in value:
+                    value = value.replace(bad, good)
+        if merged[key] != value:
+            merged[key] = value
+            overridden += 1
+    return overridden
 
 
 def flatten_path_map(obj: dict) -> dict:
@@ -285,6 +331,8 @@ def main() -> None:
             path = trans / section / f"{LANG}.json"
             local = load_local(path)
             merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
+            prefer = (src.get("prefer") or {}).get(section) or {}
+            updated += apply_prefer(merged, prefer, fixes)
             grand_added += added
             grand_updated += updated
             print(f"  {section}: +{added} 条" + (f"，覆盖 {updated} 条" if updated else ""))
@@ -329,6 +377,8 @@ def main() -> None:
                     path = trans / table / f"{LANG}.json"
                     local = load_local(path)
                     merged, added, updated = merge_dict(local, remote, args.overwrite, fixes)
+                    prefer = ((src.get("prefer") or {}).get("static") or {}).get(table) or {}
+                    updated += apply_prefer(merged, prefer, fixes)
                     if not merged:
                         continue
                     t_add += added
@@ -371,5 +421,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
 
