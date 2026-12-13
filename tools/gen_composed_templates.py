@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cover the composed dialogs whose only variable is a number.
+"""Cover the composed dialogs whose only variable is a number or a known name.
 
 The game builds some popups by formatting a Japanese sentence with a part it
 has already translated, e.g.
@@ -15,8 +15,23 @@ So one key per already-translated part covers every number that part can take:
 The ability names come from `m_character_abilities`, which the mod patches in
 place, so the game prints the Chinese name and the Japanese half is fixed.
 Generating one row per ability means a new rerelease does not need a fresh
-dump round-trip. Shapes without a number (title + `を再生します。よろしいですか？`)
-cannot be covered this way and stay with `tools/absorb_dump.py`.
+dump round-trip.
+
+Two playback-confirm dialogs work the same way, but their variable part is a
+title / a name, not a number, so one row per known value is generated:
+
+    「已翻译标题」<br>を再生します。よろしいですか？  ->  即将播放「已翻译标题」<br>是否继续？
+    {角色名}\nを再生しますか？                        ->  要播放{角色名}吗？
+
+Titles come from `m_novel_characters` (short values without markup are titles;
+the table is flat, so the split from descriptions is a length heuristic
+calibrated on the maintainer's field-structured dump: title <= 28 chars passes
+100%, 96.7% of descriptions rejected — a few short descriptions become
+harmless dead keys, never matching runtime). Names come from `names`.
+
+The same pass also rewrites legacy/broken values of these dialog families to
+the wording above (idempotent), e.g. `「X」<br>要播放吗？` and
+`将播放「剧情名」<br>。确定吗？`.
 
 Usage:
     python tools/gen_composed_templates.py --root .
@@ -32,8 +47,24 @@ import sys
 from pathlib import Path
 
 # A generated key must never swallow a name that is still Japanese, or the row
-# would ship a half-translated string that looks translated.
-KANA = re.compile(r"[\u3040-\u30ff]")
+# would ship a half-translated string that looks translated. Letters only:
+# ・(U+30FB) 等日文标点不是假名，不能因此丢弃含「·/・」的名字。
+KANA = re.compile(r"[\u3041-\u3096\u30A1-\u30FA]")
+
+# Playback-confirm legacy value rewrites. Idempotent: the replacement text is
+# not matched by any pattern again. 分离符跟随 key：<br> / \n / 字面量 \n。
+LEGACY_REWRITES = [
+    (re.compile(r"^「(.+)」<br>を再生します。よろしいですか？$"),
+     lambda m: f"即将播放「{m.group(1)}」<br>是否继续？"),
+    (re.compile(r"^「(.+)」\nを再生します、よろしいですか？$"),
+     lambda m: f"即将播放「{m.group(1)}」\n是否继续？"),
+    (re.compile(r"^「(.+)」\\nを再生します、よろしいですか？$"),
+     lambda m: f"即将播放「{m.group(1)}」\\n是否继续？"),
+    (re.compile(r"^(.+?)\nを再生しますか？$"),
+     lambda m: f"要播放{m.group(1)}吗？"),
+    (re.compile(r"^(.+?)\\nを再生しますか？$"),
+     lambda m: f"要播放{m.group(1)}吗？"),
+]
 
 
 def load(path: Path) -> dict[str, str]:
@@ -45,6 +76,19 @@ def dump(path: Path, obj) -> None:
         json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
     ).encode("utf-8")
     path.write_bytes(payload)
+
+
+def usable(value: str, max_len: int | None = None) -> bool:
+    """A value that may enter a composed key: no kana, no braces, no markup."""
+    if not value or not isinstance(value, str):
+        return False
+    if KANA.search(value) or "{" in value or "}" in value or "<" in value:
+        return False
+    if "\n" in value or "占位" in value:
+        return False
+    if max_len is not None and len(value) > max_len:
+        return False
+    return True
 
 
 def families(root: Path, lang: str) -> list[tuple[str, str]]:
@@ -76,7 +120,38 @@ def families(root: Path, lang: str) -> list[tuple[str, str]]:
             if KANA.search(cn) or "{" in cn or "}" in cn:
                 continue
             out.append((f"{cn}に出撃します。", f"向{cn}出击。"))
+
+    # 播放确认弹窗 · 标题族：游戏把已译标题包进「」再拼日文框架
+    novel_chars = root / "translations" / "m_novel_characters" / f"{lang}.json"
+    if novel_chars.is_file():
+        titles = {v for v in load(novel_chars).values() if usable(v, max_len=28)}
+        for t in sorted(titles):
+            out.append((f"「{t}」<br>を再生します。よろしいですか？",
+                        f"即将播放「{t}」<br>是否继续？"))
+
+    # 播放确认弹窗 · 名字族：第一行是角色名，第二行是日文问句
+    names_path = root / "translations" / "names" / f"{lang}.json"
+    if names_path.is_file():
+        for n in sorted({v for v in load(names_path).values() if usable(v)}):
+            out.append((f"{n}\nを再生しますか？", f"要播放{n}吗？"))
     return out
+
+
+def fix_legacy(ui: dict) -> int:
+    """Rewrite legacy/broken playback-confirm values; returns rewrites."""
+    fixed = 0
+    for key, value in list(ui.items()):
+        if not isinstance(value, str):
+            continue
+        for pattern, repl in LEGACY_REWRITES:
+            m = pattern.fullmatch(key)
+            if m:
+                new = repl(m)
+                if value != new:
+                    ui[key] = new
+                    fixed += 1
+                break
+    return fixed
 
 
 def main() -> int:
@@ -94,6 +169,8 @@ def main() -> int:
     if not ui_path.is_file():
         raise SystemExit(f"missing {ui_path}")
     ui = load(ui_path)
+
+    fixed = fix_legacy(ui)
 
     added: list[tuple[str, str]] = []
     conflicts: list[tuple[str, str, str]] = []
@@ -116,10 +193,12 @@ def main() -> int:
         print(f"\n已有同键但译文不同 {len(conflicts)} 条（保留现有译文）：")
         for key, old, new in conflicts:
             print(f"  {key!r}\n    现有 {old!r}\n    生成 {new!r}")
+    print(f"\n旧译文统一改写 {fixed} 条"
+          + ("（dry-run，未写入）" if args.dry_run or args.check else ""))
 
     if args.check:
         return 1 if added else 0
-    if added and not args.dry_run:
+    if (added or fixed) and not args.dry_run:
         dump(ui_path, ui)
         print("\n下一步：")
         print("  python tools/build_manifest.py --root .")
@@ -128,3 +207,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
