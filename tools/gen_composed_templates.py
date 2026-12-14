@@ -52,14 +52,16 @@ from pathlib import Path
 KANA = re.compile(r"[\u3041-\u3096\u30A1-\u30FA]")
 
 # Playback-confirm legacy value rewrites. Idempotent: the replacement text is
-# not matched by any pattern again. 分离符跟随 key：<br> / \n / 字面量 \n。
+# not matched by any pattern again. 统一语序「要播放「标题」吗？」（用户拍板
+# 2026-12-14：与名字族 要播放{角色名}吗？ 同一家族，全游戏一种说法；
+# 单行，交给游戏自动换行）。
 LEGACY_REWRITES = [
     (re.compile(r"^「(.+)」<br>を再生します。よろしいですか？$"),
-     lambda m: f"即将播放「{m.group(1)}」<br>是否继续？"),
+     lambda m: f"要播放「{m.group(1)}」吗？"),
     (re.compile(r"^「(.+)」\nを再生します、よろしいですか？$"),
-     lambda m: f"即将播放「{m.group(1)}」\n是否继续？"),
+     lambda m: f"要播放「{m.group(1)}」吗？"),
     (re.compile(r"^「(.+)」\\nを再生します、よろしいですか？$"),
-     lambda m: f"即将播放「{m.group(1)}」\\n是否继续？"),
+     lambda m: f"要播放「{m.group(1)}」吗？"),
     (re.compile(r"^(.+?)\nを再生しますか？$"),
      lambda m: f"要播放{m.group(1)}吗？"),
     (re.compile(r"^(.+?)\\nを再生しますか？$"),
@@ -121,13 +123,9 @@ def families(root: Path, lang: str) -> list[tuple[str, str]]:
                 continue
             out.append((f"{cn}に出撃します。", f"向{cn}出击。"))
 
-    # 播放确认弹窗 · 标题族（\n 换行形态）：运行期是「标题」+换行+问句。
-    # 游戏同时存在 <br>を再生します。よろしいですか？ 与 \nを再生しますか？ 两种
-    # 日文框架（实测同一个角色列表里混用，2026-12-14 验收截图 120/121/122），
-    # 译文必须统一成与 <br> 形态相同的措辞，否则同一屏出现两种句式。
-    # 字面量 \\n 变体一并收录（值保留同一分隔符形态）。
-    out.append(("「{0}」\nを再生しますか？", "即将播放「{0}」\n是否继续？"))
-    out.append(("「{0}」\\nを再生しますか？", "即将播放「{0}」\\n是否继续？"))
+    # 播放确认弹窗 · 标题族（\n 换行形态）：与 <br> 形态同措辞（单行）。
+    out.append(("「{0}」\nを再生しますか？", "要播放「{0}」吗？"))
+    out.append(("「{0}」\\nを再生しますか？", "要播放「{0}」吗？"))
 
     # 播放确认弹窗 · 标题族：游戏把已译标题包进「」再拼日文框架
     novel_chars = root / "translations" / "m_novel_characters" / f"{lang}.json"
@@ -135,7 +133,7 @@ def families(root: Path, lang: str) -> list[tuple[str, str]]:
         titles = {v for v in load(novel_chars).values() if usable(v, max_len=28)}
         for t in sorted(titles):
             out.append((f"「{t}」<br>を再生します。よろしいですか？",
-                        f"即将播放「{t}」<br>是否继续？"))
+                        f"要播放「{t}」吗？"))
 
     # 播放确认弹窗 · 名字族：第一行是角色名，第二行是日文问句
     names_path = root / "translations" / "names" / f"{lang}.json"
@@ -215,4 +213,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
