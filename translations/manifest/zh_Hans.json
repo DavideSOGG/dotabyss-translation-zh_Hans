@@ -1,7 +1,7 @@
 {
     "ability_descriptions": "d214cf93d8c88cabef80cf0dda1bdc33",
     "descriptions": "e8dadf4acff5b62ebad3cd3122720be6",
-    "hash": "dae7501e968971d92796be11356eb19f",
+    "hash": "a342338bf88b30a06d955ec966efd636",
     "m_ability_details": "85589833047c3b15515418c78e17d4f5",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_identifiers": "92bf7397cbf3a246e3d8018bb080d19b",
@@ -54,7 +54,7 @@
     "m_encounter_campaigns": "7188ae8ecc32872f7a24d3e8009c7f2b",
     "m_encounter_quests": "35f627c5a5bcdf99c61934b0250129c4",
     "m_enemies": "68ea5750b7ca6e8f0d4cfd18d9162da9",
-    "m_enemy_skills": "44e86e83dea9d9052cd22d63e4afdd65",
+    "m_enemy_skills": "fad4af948cd4905a3b6cd042d44cfade",
     "m_event_bonus_quest_stages": "21e30997a0d0a09a11bbea2498510e20",
     "m_event_boss_tickets": "2d9f61228661d3079e25ee73acbec2b3",
     "m_event_commission_quests": "685011a74a73a4fa1468c3bd398633c4",
@@ -1658,7 +1658,7 @@
         "Button_Party_On.png": "cde35d2315742af96a98969d77503217",
         "manifest.json": "16872b930fc87b08278be46ee48e618b"
     },
-    "static": "7c1ceb2afe783aa345b6954b8a5f75f4",
+    "static": "56fe71d48da9134be04f4bb2ba3ea7a0",
     "titles": "0c1022a681aeebe91fa6e84fbc63e850",
-    "ui_texts": "ed50efc0ad5331d2501884aacda3e183"
+    "ui_texts": "1f13f26fa63ae5bbecd473af0f3bb7f1"
 }
