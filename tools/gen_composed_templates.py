@@ -121,6 +121,14 @@ def families(root: Path, lang: str) -> list[tuple[str, str]]:
                 continue
             out.append((f"{cn}に出撃します。", f"向{cn}出击。"))
 
+    # 播放确认弹窗 · 标题族（\n 换行形态）：运行期是「标题」+换行+问句。
+    # 游戏同时存在 <br>を再生します。よろしいですか？ 与 \nを再生しますか？ 两种
+    # 日文框架（实测同一个角色列表里混用，2026-12-14 验收截图 120/121/122），
+    # 译文必须统一成与 <br> 形态相同的措辞，否则同一屏出现两种句式。
+    # 字面量 \\n 变体一并收录（值保留同一分隔符形态）。
+    out.append(("「{0}」\nを再生しますか？", "即将播放「{0}」\n是否继续？"))
+    out.append(("「{0}」\\nを再生しますか？", "即将播放「{0}」\\n是否继续？"))
+
     # 播放确认弹窗 · 标题族：游戏把已译标题包进「」再拼日文框架
     novel_chars = root / "translations" / "m_novel_characters" / f"{lang}.json"
     if novel_chars.is_file():
