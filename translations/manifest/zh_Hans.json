@@ -1,7 +1,7 @@
 {
     "ability_descriptions": "d214cf93d8c88cabef80cf0dda1bdc33",
     "descriptions": "e8dadf4acff5b62ebad3cd3122720be6",
-    "hash": "a342338bf88b30a06d955ec966efd636",
+    "hash": "69acc7c342995b9056da23607129851d",
     "m_ability_details": "85589833047c3b15515418c78e17d4f5",
     "m_ability_effect_types": "7dbde2cd0be85f8eb8f0d43d962a7231",
     "m_abnormal_condition_identifiers": "92bf7397cbf3a246e3d8018bb080d19b",
@@ -86,7 +86,7 @@
     "m_idle_exploration_map_areas": "c1df2932d344f7d62d331bcf21f11bb7",
     "m_idle_exploration_maps": "a6caba4e9bdef3cd31e6af33c6d9e9e0",
     "m_interaction_voices": "df2e49d76d6235b3921891dfcd8f30de",
-    "m_items": "921e7b04944f22c75cd40fc042bdfe29",
+    "m_items": "ab999964c5df02ec51e0ba0ddfe37549",
     "m_jobs": "6973c2cffc82f4372f55cda6f7c92bd8",
     "m_limited_items": "c8f419a3ae60c72f4fe726a06759bd7c",
     "m_login_announcements": "8c0e79fdb9d3457982a65abe5266027e",
@@ -1658,7 +1658,7 @@
         "Button_Party_On.png": "cde35d2315742af96a98969d77503217",
         "manifest.json": "16872b930fc87b08278be46ee48e618b"
     },
-    "static": "56fe71d48da9134be04f4bb2ba3ea7a0",
+    "static": "20df6085f73192a4fabf7a2567b16cd4",
     "titles": "0c1022a681aeebe91fa6e84fbc63e850",
-    "ui_texts": "1f13f26fa63ae5bbecd473af0f3bb7f1"
+    "ui_texts": "4833db88bda65e228b499c3a7146b8f0"
 }
